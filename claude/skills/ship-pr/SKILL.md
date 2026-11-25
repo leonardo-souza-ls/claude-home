@@ -1,0 +1,96 @@
+---
+name: ship-pr
+description: How to merge and ship a LawnStarter PR safely - merge method per repo, the api Staging queue, staging occupancy and release trains, rebasing shared branches. Use before any gh pr merge, before merging to master, when a PR is BEHIND or has conflicts, when asked to ship, deploy, merge, rebase or check if staging is free.
+---
+
+# Ship a PR
+
+## Merge method
+
+**NEVER use "Rebase and merge" on a GitHub PR** (`gh pr merge --rebase`). It is enabled on every repo except `brain`, so GitHub will happily offer it. Do not use it.
+
+**Pick the merge method from the repo's own recent history, never from habit.** Only `signup-api` is unambiguous (squash is disabled). The rest allow all three and their history is mixed, so check before merging:
+
+```bash
+gh api repos/lawnstarter/<repo> --jq '{squash:.allow_squash_merge, merge:.allow_merge_commit}'
+gh api "repos/lawnstarter/<repo>/commits?sha=master&per_page=6" \
+  --jq '.[] | "\(.sha[0:8]) parents=\(.parents|length) | \(.commit.message | split("\n")[0][0:70])"'
+```
+
+`parents=2` + `Merge pull request #N from …` ⇒ merge commit. `parents=1` + `… (#N)` ⇒ squash.
+
+| repo | rule |
+|---|---|
+| `signup-api` | **merge commit** — `--squash` is disabled and errors out |
+| `brain` | **squash** — the only method enabled |
+| `customer-platforms` | merge commit by convention |
+| `sales-platform` | squash by convention |
+| `api.lawnstarter.com`, `properties-api` | mixed history — check per PR |
+
+`--force` on a push: never. `--force-with-lease` only, and if it's rejected, stop and investigate.
+
+**`gh pr update-branch` preserves an approval; a rebase + force-push destroys it.** Repos with "dismiss stale approvals" drop the review the moment you force-push. When a PR is already approved and merely `BEHIND`, use `update-branch` (it merges master in). Reserve rebasing for real conflicts, and expect to ask for re-approval afterward.
+
+## Staging and release trains
+
+Merging a feature branch to `master` puts it on **staging**. A bot then auto-opens a `master -> deployed` PR (the "train") within ~60s, which is what promotes to production. Staging holds one change at a time. **How you get your turn differs per repo (2026-11-09):**
+
+| repo | staging lock | train to prod |
+|---|---|---|
+| `api.lawnstarter.com` | **Staging queue** (cloudops-agent), required check on `master`. `/ls_queue` retired. | auto-merges itself once staging runs the commit (~5 min) and no hold labels |
+| `signup-api` | no queue yet; check open trains (git layer) | auto-merges itself (since 2026-10-29) |
+| `customer-platforms` | `/ls_queue` in `#customer-platform-staging` (`C0B343MM3TK`), human holder | manual merge of the train |
+| `sales-platform`, `admin.lawnstarter.com`, others | check open trains (git layer) | manual merge of the train |
+| `com.lawnstarter.pros` | none: merge to `master` = production (OTA ~20 min, native via EAS). Validate on the PR devbox, not staging. | n/a |
+
+### api.lawnstarter.com: the Staging queue (live 2026-11-09, design spike PE-86442, Confluence 6866534405)
+
+Never click **Merge** on an api feature PR. Join the line instead:
+
+```bash
+gh pr ready <n>                     # drafts are never queued
+gh pr merge <n> --auto --merge      # GitHub merges when it is your turn + checks green
+```
+
+- **No human approval needed** (verified 2026-11-24): `master` ruleset has `required_approving_review_count: 0`, no required reviewers. Still required: all review threads resolved, required CI checks, "Production rollout gate", "Staging queue". An empty `reviewDecision` is not a blocker; don't stop to ask for a reviewer. Check: `gh api repos/lawnstarter/api.lawnstarter.com/rules/branches/master`.
+
+- The PR's **"Staging queue"** check shows your place in line. Board: `#api-staging` (`C09MNNK3737`), CloudOps Bot post `Now: … · Line: …`.
+- Leave the line: turn auto-merge off or convert to draft. Drafts are never queued. If the head PR does not merge within 30 min of its turn (checks still red), the queue requeues it and moves on.
+- Labels on api PRs (cloudops-agent reads them; they may not exist as repo labels yet, create on first use if GitHub asks):
+  - `staging-check` on your **merged** PR: holds staging on your change up to 60 min for manual checks.
+  - `staging-hold` on any **open** PR: takes staging without merging (QA, testing another service). Ping at 90 min, released at 2 h.
+  - `staging-priority`: P1/P2 fixes jump the line, even while master is red. Real P1/P2 only.
+- Master red ⇒ queue pauses and pings whoever merged. E2E failures go to `@pe-qa`, the rest to CloudOps.
+- PR stacks: each PR waits its own turn. Squash the stack or ping CloudOps first.
+- Release-PR labels (train, `master -> deployed`): `deploy-hold`, `migration-hold` / `migrations-approved` (required when the release has migrations), `deploy-fix` (revert allowed while prod rollout degraded), `skip-staging-gate` / `promote-staging-full` (hotfix escape hatches). Prod is still canary + "Production rollout gate".
+- Staging dropped Argo Rollouts on 2026-11-09 (plain rolling deploys). Prod unchanged.
+
+### Repos still on the old model (customer-platforms, sales-platform, admin, others)
+
+Before merging a feature PR to `master`, staging must be free on BOTH layers:
+
+1. **Git layer** — an open `master -> deployed` PR means a train is in flight:
+   ```bash
+   gh pr list --repo lawnstarter/<repo> --state open --base deployed \
+     --json number,title,createdAt,mergeStateStatus,reviewDecision
+   ```
+   Non-empty ⇒ **wait**. Empty ⇒ free.
+2. **Human layer** (`customer-platforms` only) — someone may hold the env via the `/ls_queue` bot (`Lawnstarter SlackBot v2`) in `#customer-platform-staging`. Check for a **Holder**; the channel topic also shows it. Claim is `/ls_queue ack` within 5 min of being next up; releasing hands off to **Next up**. Other repos may join the queue later; re-check `#pe` announcements before trusting this row.
+
+Also confirm no CI is mid-flight on the PR itself (`gh pr checks <n>` ⇒ zero `pending`). Merging a train to `deployed` re-triggers `Build and Deploy` across every open PR branch, so a wave of running jobs right after someone else's train lands is normal — wait it out.
+
+**Do not trust `pr-status-bot` comments.** They read `❌ Blocked by #NNNN` / `✅ Ready for review`, but **drafts never get a refreshed verdict**, so a draft PR can carry a stale "Blocked by" pointing at a train that merged days ago. Always determine occupancy from the live `--base deployed` query above.
+
+Notification channels (informational, not the lock):
+- `#pe-release-checklist-notify` (`C019AJHBFV4`) — new PR opened, incl. trains; carries the **QA Verification** buttons
+- `#pe-releases-notify` (`C019AJJCHUN`) — train merged/released; carries the **Observability Verification** buttons
+
+Those buttons are human sign-offs (the observability one attests to ~15 min of Datadog/Sentry watching). **Never press them on the user's behalf, and never remind me to press them** (no "press the QA/Observability button", "click the sign-off button" or similar in to-do lists, next steps or recaps). I handle them myself.
+
+## Rebasing a shared branch
+
+Before rebasing a shared feature branch, check divergence: `git status -sb` showing `[ahead N, behind M]` with both non-zero means local and remote each hold unique commits. Reconcile by **patch content** (`git range-diff`, `git log --cherry-mark --left-right`), never by commit hash — a rebase rewrites hashes, so "remote-only" commits are usually just the pre-rebase versions of your own work.
+
+A green test suite does **not** prove a rebase lost nothing: a deleted test still passes everything that remains. After rebasing a deletion-heavy branch, diff the set of `it(...)` / test names between the old remote tip and the new HEAD.
+
+Never `git worktree add <path> <branch>` for a branch already checked out elsewhere — git refuses, and that silently kills scripted/agent work. Check `git worktree list` first; branch worktrees live under `~/Projetos/Lawnstarter/_worktrees/<TICKET>/<repo>`.

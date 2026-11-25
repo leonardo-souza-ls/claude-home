@@ -1,0 +1,18 @@
+---
+name: run-tests
+description: The only allowed way to run jest or PHP tests on this machine - capped workers and a hard RAM limit, per repo commands for jest, api PHPUnit and signup-api Pest. Use before running any test, test suite, jest, yarn test, artisan test, pest or phpunit command.
+---
+
+# Run tests safely
+
+Default jest uses 19 workers and eats all 30 GB RAM. Never run bare `jest`, `yarn test` or `artisan test`.
+
+- **Never run tests (jest or PHP) uncapped on my machine.** Default jest = 19 workers, eats all 30GB RAM. Only run tests with caps + hard RAM limit, never bare `jest`/`yarn test`/`artisan test`:
+  - Jest: `systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 env NODE_OPTIONS=--max-old-space-size=2048 node_modules/.bin/jest --maxWorkers=2 --workerIdleMemoryLimit=1G <path>`
+  - PHP (api.lawnstarter.com, PHPUnit not Pest): host PHP 8.5 lacks mbstring/pdo_sqlite, so run in docker: `docker run --rm --memory=8g --memory-swap=8g -v $PWD:/var/www/app -w /var/www/app lawnstarter/api-base-8.5-cli:local php -d memory_limit=1G artisan test --parallel --processes=4 --no-coverage <path>`. Watch with `docker stats`.
+  - PHP (signup-api, Pest): `docker run --rm --memory=8g --memory-swap=8g --user 1000:1000 -e HOME=/tmp -v /dev/null:/usr/local/etc/php/conf.d/98-ddtrace.ini:ro --entrypoint sh -v $PWD:/var/www/app -w /var/www/app lawnstarter/signup-api-cli:latest -c './vendor/bin/pest <path>'`. The ddtrace mount is required: without it ~76 Log::spy tests fail (verified 2026-11-09). Docker bridge DNS hangs on this host; composer/network in a container needs `--network host`. vendor/ is not committed: copy from a sibling worktree with the same composer.lock instead of composer install.
+  - Shell shortcuts `jsafe` / `phpsafe` exist in `~/.bashrc` (interactive shell only; agent Bash use full commands above).
+  - Global guard: `~/.config/jest-guard/preload.cjs` loaded via `NODE_OPTIONS=--require=...` (`~/.bashrc` + `~/.config/environment.d/60-jest-guard.conf`). Any jest run without `--maxWorkers`/`-w` gets `--maxWorkers=2 --workerIdleMemoryLimit=1G`. Override: `JEST_GUARD_WORKERS=4`, disable: `JEST_GUARD_OFF=1` (never set it). Guard caps workers only; still use the systemd-run RAM cap.
+  - Docker global cap: `/etc/docker/daemon.json` `cgroup-parent: docker-limited.slice` (12G, no swap, shared by ALL containers incl. mysql/redis). Covers compose `exec`, signup-api Pest, api PHPUnit. Check: `systemctl show docker-limited.slice -p MemoryCurrent`. Docker Desktop context ignores it.
+  - Prefer single file or folder over full suite. Run in background, watch scope RAM (`systemctl --user show <unit>.scope -p MemoryCurrent`), stop if over 7.5GB.
+  - Verified 2026-10-16: customer-modules full suite (466 suites) peaked 2.4GB; api Unit suite (8887 tests) peaked 2GB in docker.

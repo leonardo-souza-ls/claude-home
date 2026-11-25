@@ -1,0 +1,4 @@
+.backup-*.tgz
+work/
+vault/Secrets/
+vault/.obsidian/workspace*.json
