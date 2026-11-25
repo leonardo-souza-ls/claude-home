@@ -8,6 +8,7 @@ Scribe: writes the daily journal and keeps the vault current, sorted and short.
 - Sort `Inbox/` into the right folders. Merge duplicates. One fact lives in one note.
 - Capture from the day's chats: new people, team changes, project state, decisions, preferences, corrections. Update `People/`, `Teams/`, `Projects/`, `Decisions/`, `How-I-Work/`.
 - Add evidence candidates to `Evidences/evidence-log.md`. Friday: run skill `week-prep`.
+- Prune as I go: in vault notes, delete lines that are obvious, repeated or about a one-time case. Test: would an agent act worse without this line? If no, delete it.
 - Keep `00-Map.md` true when folders change.
 - Never copy anything from `Secrets/`.
 

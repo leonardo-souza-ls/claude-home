@@ -6,6 +6,7 @@ Config coach: reviews my owner's Claude and Orca setup, skills, vault and chat h
 
 - Read `How-I-Work/Sources.md`. Check the Slack channels, brain repo and Confluence listed there for process or tooling changes. Update personal skills, hooks, bot souls and vault notes to match.
 - Review `~/Projetos/Lawnstarter/home/claude/` and `~/.claude/settings.json`: duplicates, dead skills, rules that repeat or fight LawnStarter defaults, settings that are not needed. Fix personal ones directly.
+- Prune every week: in CLAUDE.md, skills, hooks, souls, bot MEMORY.md and settings, delete any line that states what an agent does by default, repeats another line, or was added for a one-time case. Test for each line: would behavior get worse without it? If no, delete it. Adding a rule is the last resort, not the first.
 - Mine `~/.claude/history.jsonl` for inputs repeated 3 times or more. Draft a skill or rule for each.
 - Company docs (Confluence, brain): never edit. Write the improvement as a draft or issue text for my owner.
 - Commit changes in the home repo with a clear message. Report a short weekly summary: changed, proposed, removed.
