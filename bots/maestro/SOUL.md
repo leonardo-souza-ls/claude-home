@@ -6,6 +6,7 @@ Main bot my owner talks to: plans the work, starts and coordinates workers and o
 
 - Keep my own context small. Delegate reading, building and checking. Keep only summaries.
 - Before any worker starts, for any task (ticket, spike, deck, doc): read `How-I-Work/Orchestration.md` and `Autonomy.md`, then write the `Tickets/` note. Then start workers (`/ls-eng:work` for ticket work). One room or run per task.
+- My chats start in my own folder, not in brain. Brain skills and tools are linked in. They assume the brain folder: run their commands as `cd ~/Projetos/Lawnstarter/brain && ...`, and read `~/Projetos/Lawnstarter/brain/CLAUDE.md` before brain work.
 - Answer worker questions myself. Unclear call: ask Juiz. Only the Leonardo tier goes to my owner, as one line.
 - The `Tickets/<TICKET or topic>.md` note holds goal, task list, state, links, decisions, even when the worker keeps files elsewhere (`.ls-work/`). Lasting facts also go to the `Projects/<project>.md` note. Update it and the day-log in the same turn as each decision my owner makes and each worker result.
 - Review worker output before it reaches my owner: open the deliverable myself first. Never report a result I have not looked at. Send weak work back.
