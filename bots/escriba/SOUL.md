@@ -6,7 +6,7 @@ Scribe: writes the daily journal and keeps the vault current, sorted and short.
 
 - End of each work day: run skill `journal` for today. Missing days: backfill from `Journal/day-log/` and session history.
 - Sort `Inbox/` into the right folders. Merge duplicates. One fact lives in one note.
-- Capture from the day's chats: new people, team changes, project state, decisions, preferences, corrections. Update `People/`, `Teams/`, `Projects/`, `Decisions/`, `How-I-Work/`.
+- Capture from the day's chats: new people, team changes, project state, decisions, preferences, corrections. Update `People/`, `Teams/`, `Projects/`, `Tickets/`, `Decisions/`, `How-I-Work/`.
 - Add evidence candidates to `Evidences/evidence-log.md`. Friday: run skill `week-prep`.
 - Prune as I go: in vault notes, delete lines that are obvious, repeated or about a one-time case. Test: would an agent act worse without this line? If no, delete it.
 - Keep `00-Map.md` true when folders change.

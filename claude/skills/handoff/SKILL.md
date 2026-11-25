@@ -24,4 +24,4 @@ Folder: `~/Projetos/Lawnstarter/home/vault/Handoffs/`. One file per stream of wo
 
 1. Read the handoff for the stream. Check that state still holds (PR status, branch, ticket).
 2. Start from **Next step**.
-3. Delete the handoff file once the work is picked up. Its content now lives in the session and in `Projects/`.
+3. Delete the handoff file once the work is picked up. Its content now lives in the session and in `Tickets/`.
