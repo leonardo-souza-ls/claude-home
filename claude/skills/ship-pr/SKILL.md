@@ -37,7 +37,7 @@ Merging a feature branch to `master` puts it on **staging**. A bot then auto-ope
 
 | repo | staging lock | train to prod |
 |---|---|---|
-| `api.lawnstarter.com` | **Staging queue** (cloudops-agent), required check on `master`. `/ls_queue` retired. | auto-merges itself once staging runs the commit (~5 min) and no hold labels |
+| `api.lawnstarter.com` | **Staging queue** (cloudops-agent), required check on `master`. `/ls_queue` retired. | auto-merges itself once staging runs the commit (~5 to 10 min), unless the **train PR** carries `deploy-hold` |
 | `signup-api` | no queue yet; check open trains (git layer) | auto-merges itself (since 2026-10-29) |
 | `customer-platforms` | `/ls_queue` in `#customer-platform-staging` (`C0B343MM3TK`), human holder | manual merge of the train |
 | `sales-platform`, `admin.lawnstarter.com`, others | check open trains (git layer) | manual merge of the train |
@@ -57,13 +57,28 @@ gh pr merge <n> --auto --merge      # GitHub merges when it is your turn + check
 - The PR's **"Staging queue"** check shows your place in line. Board: `#api-staging` (`C09MNNK3737`), CloudOps Bot post `Now: … · Line: …`.
 - Leave the line: turn auto-merge off or convert to draft. Drafts are never queued. If the head PR does not merge within 30 min of its turn (checks still red), the queue requeues it and moves on.
 - Labels on api PRs (cloudops-agent reads them; they may not exist as repo labels yet, create on first use if GitHub asks):
-  - `staging-check` on your **merged** PR: holds staging on your change up to 60 min for manual checks.
+  - `staging-check` on your **merged** PR: holds the staging queue on your change up to 60 min (next PR waits). It does **not** hold the train: PE-90714 (2026-11-25) had it 56 s after merge and train 32868 still went to production 9 min after merge.
   - `staging-hold` on any **open** PR: takes staging without merging (QA, testing another service). Ping at 90 min, released at 2 h.
   - `staging-priority`: P1/P2 fixes jump the line, even while master is red. Real P1/P2 only.
 - Master red ⇒ queue pauses and pings whoever merged. E2E failures go to `@pe-qa`, the rest to CloudOps.
 - PR stacks: each PR waits its own turn. Squash the stack or ping CloudOps first.
 - Release-PR labels (train, `master -> deployed`): `deploy-hold`, `migration-hold` / `migrations-approved` (required when the release has migrations), `deploy-fix` (revert allowed while prod rollout degraded), `skip-staging-gate` / `promote-staging-full` (hotfix escape hatches). Prod is still canary + "Production rollout gate".
 - Staging dropped Argo Rollouts on 2026-11-09 (plain rolling deploys). Prod unchanged.
+
+**Check staging before production (api):** hold the train, not only staging. Worked on PE-90686 (2026-11-25, train 32869: hold at +1 min, removed on pass, train merged 3 min later).
+
+```bash
+R=lawnstarter/api.lawnstarter.com
+# right after your PR merges: the train opens within ~60 s, poll until it exists
+T=$(gh pr list --repo $R --state open --base deployed --json number --jq '.[0].number')
+gh pr edit $T --repo $R --add-label deploy-hold            # production waits
+gh pr edit <your merged PR> --repo $R --add-label staging-check   # staging stays on your commit
+# ... run the staging check ...
+gh pr edit $T --repo $R --remove-label deploy-hold         # on pass: train goes on its own
+gh pr edit <your merged PR> --repo $R --remove-label staging-check
+```
+
+On fail: keep `deploy-hold`, tell Leonardo. The train carries every commit merged since the last one, so do not hold it longer than the check needs.
 
 ### Repos still on the old model (customer-platforms, sales-platform, admin, others)
 

@@ -14,5 +14,6 @@ Default jest uses 19 workers and eats all 30 GB RAM. Never run bare `jest`, `yar
   - Shell shortcuts `jsafe` / `phpsafe` exist in `~/.bashrc` (interactive shell only; agent Bash use full commands above).
   - Global guard: `~/.config/jest-guard/preload.cjs` loaded via `NODE_OPTIONS=--require=...` (`~/.bashrc` + `~/.config/environment.d/60-jest-guard.conf`). Any jest run without `--maxWorkers`/`-w` gets `--maxWorkers=2 --workerIdleMemoryLimit=1G`. Override: `JEST_GUARD_WORKERS=4`, disable: `JEST_GUARD_OFF=1` (never set it). Guard caps workers only; still use the systemd-run RAM cap.
   - Docker global cap: `/etc/docker/daemon.json` `cgroup-parent: docker-limited.slice` (12G, no swap, shared by ALL containers incl. mysql/redis). Covers compose `exec`, signup-api Pest, api PHPUnit. Check: `systemctl show docker-limited.slice -p MemoryCurrent`. Docker Desktop context ignores it.
+  - One heavy container job at a time (api quality gate, phpstan): `flock /home/leonardo/Projetos/Lawnstarter/home/work/quality-gate.lock <command>`. Two at once hit the 12G cap and get OOM-killed.
   - Prefer single file or folder over full suite. Run in background, watch scope RAM (`systemctl --user show <unit>.scope -p MemoryCurrent`), stop if over 7.5GB.
   - Verified 2026-10-16: customer-modules full suite (466 suites) peaked 2.4GB; api Unit suite (8887 tests) peaked 2GB in docker.

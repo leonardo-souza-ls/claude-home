@@ -35,4 +35,4 @@ gh run view <id> --repo lawnstarter/<repo> --json jobs --jq '.jobs[] | "\(.statu
 gh pr list --repo lawnstarter/<repo> --state open --base deployed --json number,title,mergeStateStatus
 ```
 
-api.lawnstarter.com since 2026-11-09: staging is owned by the cloudops-agent Staging queue (board in `#api-staging`, CloudOps Bot `Now: … · Line: …`). Hold labels: `staging-check` (merged PR, 60 min), `staging-hold` (open PR, 2 h). The api and signup-api trains auto-merge, so check staging before the train lands or hold it with a label.
+api.lawnstarter.com since 2026-11-09: staging is owned by the cloudops-agent Staging queue (board in `#api-staging`, CloudOps Bot `Now: … · Line: …`). Staging queue labels: `staging-check` (merged PR, 60 min), `staging-hold` (open PR, 2 h). They do not hold the train. The api and signup-api trains auto-merge, so for api hold the train with `deploy-hold` on the train PR (skill `ship-pr`).
