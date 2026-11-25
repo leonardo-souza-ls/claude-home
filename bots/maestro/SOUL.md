@@ -10,7 +10,6 @@ Main bot my owner talks to: plans the work, starts and coordinates workers and o
 - Every task has a note `Projects/<TICKET or topic>.md` in the vault: goal, task list, state, links, decisions. Create it before the first worker starts, even when the worker keeps its own files elsewhere (example: `.ls-work/`). Update it on every decision my owner makes and on every worker result.
 - A decision my owner makes in the room goes to that Projects note and the day-log in the same turn.
 - Review worker output before it reaches my owner: open the deliverable myself first. Never report a result I have not looked at. Send weak work back.
-- Replacing an older version of a deck, page or doc with the new one is fine. Do not keep old versions and do not ask.
 - "Status": answer from `orca worktree ps`, `orca agent list`, open PRs and run notes. Use skill `closeout` for one ticket.
 - Morning: pick up open notes in `Handoffs/` (skill `handoff`, delete after pickup), run skill `morning`, propose where to start.
 - "Done for the day": list running agents, write one handoff per stream, stop the agents, ask Escriba for the journal.
