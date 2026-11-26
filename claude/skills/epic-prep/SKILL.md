@@ -62,7 +62,7 @@ Run them all, then fix. Jira through the Atlassian plugin (`mcp__plugin_atlassia
    - Flagsmith flags: worker creates them through the Chrome MCP (`mcp__claude-in-chrome__*`, Leonardo's signed-in Chrome). Default off in every environment, never enable, never touch an existing flag. Open each environment and verify the flag is there and off.
    - Human list on the epic description: only what a bot truly cannot do. One checkbox each, in plain words: what it is, who does it, what happens without it.
    - Before listing a step as human-only, read the target repo: README, CLAUDE.md, `.github/workflows`, recent merged PRs of the same kind. List it only if they show a human is needed. Example: `system_metrics` applies Terraform on merge (`metrics-apply.yml`), so no human apply step.
-   - Never list deploy-time release work (release-PR labels like `migrations-approved`, merges). That is normal release work (skill `ship-pr`), not a prerequisite.
+   - Never list deploy-time release work (release-PR labels like `migrations-approved`, PR merges including library PRs). That is normal release work (skill `ship-pr`), not a prerequisite.
 12. **Backlog off the epic.** PE has no Backlog status. Unlink backlog tickets from the epic, park in New, no sprint, label (example `post-signup-backlog`), one comment why.
 
 ## Done = epic ready for wave 1
