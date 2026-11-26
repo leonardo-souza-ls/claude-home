@@ -1,11 +1,20 @@
 ---
 name: epic-prep
-description: Prepare a PE epic so `/ls-eng:work <EPIC>` prints a clean plan and starts with no questions - one repo per child, AC inline, guidance comment per child, build order as "Builds on" lines, waves, human prerequisites on the epic, backlog off the epic. Use when grooming an epic before implementation, moving an epic's children to Ready for Dev, or when an epic run stopped on a start question.
+description: Prepare a PE epic so `/ls-eng:work <EPIC>` prints a clean plan and starts with no questions - one repo per child, AC inline, guidance comment per child, build order as "Builds on" lines, waves, human prerequisites on the epic, backlog off the epic. Hands-off: bots decide, one summary at the end. Use when grooming an epic before implementation, moving an epic's children to Ready for Dev, or when an epic run stopped on a start question.
 ---
 
 # Epic prep
 
 Gets an epic ready for the Epic playbook (Cookbook Path 2), so the run starts all children with no question. No code here: investigate, edit tickets, comment, move to Ready for Dev.
+
+## Hands-off
+
+Leonardo is never asked during prep. Precedent: vault `How-I-Work/Autonomy.md`.
+
+- Every call is made by the worker or Maestro from the spike, tech design, epic text, code and vault precedents: scope gaps, product-shaped questions, splits, waves, backlog moves, AC fixes, test-strategy questions, e2e keep or Won't Do, keeping Test Strategy Stories out of the run. Unclear call: Juiz, never Leonardo.
+- Each decision is written where it applies: a ticket comment with the reason and what would change it.
+- Pre-approved Jira writes: comments, fields, AC edits, moves, splits (new Stories), closing as Won't Do, unlinking from the epic.
+- Still never without Leonardo: outbound messages (Slack, email, asking QA or product), production actions, creating Flagsmith flags or anything else on the human prerequisite checklist. List them on the epic (check 11), never ask.
 
 Sources (re-read when ls-eng changes): Cookbook Confluence 6391267333 ("Path 2", "EB-optional paths", "Trip-wires"). Playbook `brain/plugins/engineering/data/playbooks/epic.md` Steps 1-3.
 
@@ -21,7 +30,7 @@ Sources (re-read when ls-eng changes): Cookbook Confluence 6391267333 ("Path 2",
 
 Run them all, then fix. Jira through the Atlassian plugin (`mcp__plugin_atlassian_atlassian__*`) or `brain/scripts/jira/jira_ticket.py`. Ticket moves: skill `jira-flow`.
 
-1. **One repo.** Code in 2 repos: split into one ticket per repo, each with its own AC. Example: customer-platforms + ls-react-common = 2 tickets.
+1. **One repo.** Code in 2 repos: split into one ticket per repo (new Story), each with its own AC. Example: customer-platforms + ls-react-common = 2 tickets.
 2. **Component maps to that repo.** Check `${CLAUDE_PLUGIN_DATA:-$HOME/.cache/ls-plugin}/references/component-repo-mapping.md`. Fix the Component, not the mapping file.
 3. **AC inline** in the description, word for word. No "see spike" or "see doc" for AC.
 4. **Guidance comment:** files to touch, approach, traps, test plan, open risks. One comment per child.
@@ -33,8 +42,8 @@ Run them all, then fix. Jira through the Atlassian plugin (`mcp__plugin_atlassia
 
 8. **Test strategy.** Once the child set is final (after splits and backlog moves, before wave 1): `/ls-eng:epic-test-strategy <EPIC>`, in brain. It reads the epic, PRD, tech design, Figma and linked Confluence, and drafts a scenario coverage table.
    - Writes: the table into the epic's `... Test Strategy` child Story (never `... Test Strategy Execution`). Then one Task under the epic per scenario worth automating (`Web e2e - <journey>` / `Mobile e2e - <journey>`), plus an `API` Task for missing test data, linked as a `Blocks` blocker of its e2e Task. Labels `ts-row-<N>` make re-runs safe.
-   - Asks the human: create the Test Strategy child if missing; pick when several match; accept or reject universal edge-case rows; platform when inputs do not show it; overwrite when the destination has content. Maestro or the running agent answers these questions itself (precedent in vault `How-I-Work/Autonomy.md`), then reports each decision to Leonardo for review.
-   - After: its new tickets are epic children too. Run checks 1-7 on them: swap each API-to-e2e `Blocks` link for a `Builds on` line, and put e2e Tasks in the last wave. The Test Strategy Stories are QA work the epic run would still start: add how to keep them out to the decision batch (check 13).
+   - Its questions (create the Test Strategy child if missing; pick when several match; accept or reject universal edge-case rows; platform when inputs do not show it; overwrite when the destination has content): the running agent answers them itself and logs each in the end report.
+   - After: its new tickets are epic children too. Run checks 1-7 on them: swap each API-to-e2e `Blocks` link for a `Builds on` line, and put e2e Tasks in the last wave. The Test Strategy Stories are QA work the epic run would still start: the worker picks how to keep them out and logs it.
 9. **Review the e2e Tasks.** Worker, no human. Per e2e Task:
    - Scenario makes sense against the dev tickets' AC.
    - Not already covered by a spec in `qa-web-end-to-end` or by a lower-level test (unit, integration, API) in the dev repos.
@@ -47,11 +56,10 @@ Run them all, then fix. Jira through the Atlassian plugin (`mcp__plugin_atlassia
 10. **Waves.** A child that builds on an unmerged sibling is wave 2 (or later). Write the waves in the epic description:
    - Wave 1: `/ls-eng:work <KEY>` per wave-1 child (one session each).
    - Wave 2+: once wave N merged, `/ls-eng:work <EPIC>`. Merged children skip, the rest start on a master that has their dependency.
-11. **Human prerequisites checklist** on the epic description: feature flags, monitors, secrets, provisioning, owners. Each a checkbox with owner. These are not agent work.
-12. **Backlog off the epic.** PE has no Backlog status. Move backlog tickets off the epic, park in New, no sprint, label (example `post-signup-backlog`), one comment why.
-13. **Owner decisions batched.** Collect every open call (split or not, repo choice, scope, AC conflicts) into one Needs-you item, one `--ask` per decision with options. Never ask one at a time mid-run.
+11. **Human prerequisites checklist** on the epic description: feature flags (Flagsmith), monitors, secrets, provisioning, owners. Each a checkbox with owner. Not agent work, not a question: listed only.
+12. **Backlog off the epic.** PE has no Backlog status. Unlink backlog tickets from the epic, park in New, no sprint, label (example `post-signup-backlog`), one comment why.
 
-## Done = dry run with no start questions
+## Done = epic ready for wave 1
 
 Worker reads `epic.md` Steps 1-3 and does them by hand, without Step 4 (no session starts). Output: the Step 3 plan table, the waiting list, the skipped list.
 
@@ -59,7 +67,11 @@ Clean when:
 - No child asks for a repo (each maps to exactly one).
 - Waiting list empty (no `Blocks` between siblings).
 - Every skip has an expected reason (backlog, spike, slice Story, merged PR).
-- Test Strategy Stories handled as the owner decided.
+- Test Strategy Stories kept out of the run.
 - Wave-1 children have no "Builds on" an unmerged sibling.
 
-Anything else: fix the ticket and dry run again. Post the plan table on the Tickets note, then hand off to `/ls-eng:work`.
+Anything else: fix the ticket and dry run again. Post the plan table on the Tickets note.
+
+Then one final summary to Leonardo, the only message he gets:
+- Epic ready for wave 1: wave list, human prerequisites still open.
+- Decisions made: one line each, ticket key, decision, reason. He reverses any after the fact.
