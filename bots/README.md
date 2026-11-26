@@ -1,6 +1,6 @@
 # Bots
 
-One folder per Orca bot. `SOUL.md` here is the source. `install.sh` links it into `~/.orca/bots/<name>/`.
+One folder per Orca bot. `SOUL.md` and `skills/` here are the source. `install.sh` links them into `~/.orca/bots/<name>/`.
 
 ## Automations
 
