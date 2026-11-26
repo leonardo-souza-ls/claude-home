@@ -45,7 +45,7 @@ Merging a feature branch to `master` puts it on **staging**. A bot then auto-ope
 | other repos | check open trains (git layer) | not checked: look at the last trains before you trust it |
 | `com.lawnstarter.pros` | none: merge to `master` = production (OTA ~20 min, native via EAS). Validate on the PR devbox, not staging. | n/a |
 
-### api.lawnstarter.com: the Staging queue (live 2026-11-09, design spike PE-86442, Confluence 6866534405)
+### api.lawnstarter.com: the Staging queue (live 2026-11-09, Confluence 6866534405)
 
 Never click **Merge** on an api feature PR. Join the line instead:
 
@@ -59,7 +59,7 @@ gh pr merge <n> --auto --merge      # GitHub merges when it is your turn + check
 - The PR's **"Staging queue"** check shows your place in line. Board: `#api-staging` (`C09MNNK3737`), CloudOps Bot post `Now: … · Line: …`.
 - Leave the line: turn auto-merge off or convert to draft. Drafts are never queued. If the head PR does not merge within 30 min of its turn (checks still red), the queue requeues it and moves on.
 - Labels on api PRs (cloudops-agent reads them; they may not exist as repo labels yet, create on first use if GitHub asks):
-  - `staging-check` on your **merged** PR: holds the staging queue on your change up to 60 min (next PR waits). It does **not** hold the train: PE-90714 (2026-11-25) had it 56 s after merge and train 32868 still went to production 9 min after merge.
+  - `staging-check` on your **merged** PR: holds the staging queue on your change up to 60 min (next PR waits). It does **not** hold the train: the train can still reach production minutes after merge.
   - `staging-hold` on any **open** PR: takes staging without merging (QA, testing another service). Ping at 90 min, released at 2 h.
   - `staging-priority`: P1/P2 fixes jump the line, even while master is red. Real P1/P2 only.
 - Master red ⇒ queue pauses and pings whoever merged. E2E failures go to `@pe-qa`, the rest to CloudOps.

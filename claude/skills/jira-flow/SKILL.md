@@ -21,6 +21,8 @@ python3 scripts/jira/jira_ticket.py walk --issue PE-XXXXX \
   --path "Ready For QA,In QA,Ready for Staging,In Staging,Ready for Release,Released"
 ```
 
+Shortcut on a Bug: `In Progress` offers `Ready for Release` (id 3) directly, with the subtask still open. But `Ready for Release → Released` (id 251) only appears once the subtask is closed, so close it before walking to Released.
+
 Bug ladder from `In Review`: `Ready for QA → In QA → Ready for Staging → In Staging → Ready for Release → Released`. The landing state for shipped work is **`Released`**, with `resolution=None` — that's normal for this workflow, not a gap. The subtask's own `Close` (id 341) is a real completion transition, distinct from the cancel `Closed` (id 101).
 
 Inspect available transitions rather than guessing a path:
