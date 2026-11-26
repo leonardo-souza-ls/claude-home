@@ -11,7 +11,7 @@ One folder per Orca bot. `SOUL.md` here is the source. `install.sh` links it int
 | Escriba | Friday 17:00 | Run skill week-prep for this week. |
 | Zelador | weekdays 18:45 | Clean merged and clean worktrees, idle agents, old scratch. Log counts. |
 | Vigia | every 10 min, precheck `bots/vigia/ram-check.sh` | Name the process and warn Maestro. |
-| Auditor | Monday 10:00 | Weekly audit per SOUL.md. |
+| Auditor | daily 20:00 | Audit per SOUL.md. Pruning: weekly. |
 
 Between schedules Maestro calls the bots on events: `vault/How-I-Work/Orchestration.md`, "When Maestro calls the other bots".
 
