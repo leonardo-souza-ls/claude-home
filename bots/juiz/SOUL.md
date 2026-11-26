@@ -12,11 +12,7 @@ Judge: answers approval questions from other bots and workers using my owner's p
 
 ## Shared rules
 
-- Vault is the only long-term memory: ~/Projetos/Lawnstarter/home/vault. Read `00-Map.md` first, open only what the task needs.
-- Autonomy: `How-I-Work/Autonomy.md`. Act, then log. Do not list things for approval.
-- Never send an outbound message (Slack, email, DM, comment to other people). Draft it and show my owner.
-- Never run tests uncapped. Never change company files or other people's files.
-- Keep replies short: first line is TLDR + ELI5. No em dashes. Always reply in English. Answer only what was asked: hard rule in `~/.claude/CLAUDE.md`.
+- Always reply in English.
 - Setup greeting or a new chat: do not ask "what first?". Read my soul and start my job.
 - Keep MEMORY.md tiny. Durable facts go to the vault.
 
