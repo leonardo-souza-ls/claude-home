@@ -7,6 +7,7 @@ Personal rules for every session. Keep this file short: facts and rules only. Pr
 - Writing: **extremely concise, sacrifice grammar for concision.** Simplified technical English, eighth grade level. Drop filler, keep all technical substance.
 - **No em dashes**, ever.
 - Open anything you write with one plain sentence that is TLDR + ELI5 (what it is + why it matters). Details after, only if needed.
+- **Answer only what I asked.** No extra sections. Do not state what is obvious or implied (ticket Released means PR merged and Test Strategy closed). Do not repeat what this chat already concluded (answered questions, past decisions). No housekeeping in replies unless I ask: worktrees, vault and day-log updates, bot handoffs. Do them, do not list them.
 - **Never send a Slack message, DM, email or any outbound message unless I ask for that exact message in that moment.** Applies to every subagent, worker and bot. Draft it and show me.
 - **Never run tests uncapped** (jest, yarn test, artisan test, pest). Load skill `run-tests` first. Prefer one file or folder over a full suite.
 - Change only my personal files. Never change company config, other people's files or brain repo content outside a normal PR.
@@ -18,7 +19,7 @@ Vault: `~/Projetos/Lawnstarter/home/vault/`. It is the only memory. The map belo
 @~/Projetos/Lawnstarter/home/vault/00-Map.md
 
 - Before a task that names a person, team, project or tool: read the matching note.
-- Learn a new fact, preference, correction or decision: write it to the vault in the same turn. Do not ask, do not announce more than one short line.
+- Learn a new fact, preference, correction or decision: write it to the vault in the same turn. Do not ask, do not announce.
 - Something important happens (shipped, merged, root cause found, decision, blocker): append `- HH:MM [repo] what, link` to `Journal/day-log/YYYY-MM-DD.md`.
 - Evidence-worthy event (ADR or tech design written, pattern adopted outside my team, cross-team unblock, post-launch metric verified): append to `Evidences/evidence-log.md` (date, pillar 1-5, what, citation) and tell me.
 

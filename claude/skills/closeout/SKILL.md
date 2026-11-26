@@ -35,11 +35,16 @@ If the anchor is an **epic**, expand: fetch child issues and run the same analys
 
 Extremely concise. Fragments fine. All substance, zero filler.
 
+- Answer the question asked. "What is left" gets only what is left.
+- Leave out what the Jira status already implies. Released = PR merged, train merged, Test Strategy subtask closed: do not list them.
+- Leave out what this chat already concluded (answered questions, past decisions) and housekeeping nobody asked for (worktrees, vault notes, bot handoffs).
+- Omit an empty section. Ticket Released with nothing left: one line, no template.
+
 ```
 ## <KEY> — <title> [<Jira status>]
 
 ✅ Done
-- <item + evidence: merged PR #, closed subtask, green check>
+- <only what the status does not imply, with evidence: production check passed, metric moved>
 
 🔄 In flight
 - <open PR + review/CI state, running agent, pending human action + WHO>
@@ -54,9 +59,9 @@ Extremely concise. Fragments fine. All substance, zero filler.
 Rules for the 🎯 list:
 - Every item actionable and ordered — someone could execute top-to-bottom to reach Closed.
 - Mark items the agent can do vs items requiring a human (approvals, Slack `/kickoff`, CODEOWNERS-gated merges).
-- Include ticket hygiene: subtask closure, required transition fields (story points, production verification steps, resolution), and the workflow chain — no status-jumping.
+- Include ticket hygiene only when still open: unclosed subtask, missing transition field (story points, production verification steps, resolution). Follow the workflow chain, no status-jumping.
 - If acceptance is NOT actually met, target state is In Review, not Closed — say so.
 
 ## 4. Offer follow-up
 
-End with one line offering to execute the agent-doable 🎯 items now.
+If the 🎯 list has agent-doable items, end with one line offering to run them. No list, no offer.
