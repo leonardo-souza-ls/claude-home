@@ -11,10 +11,12 @@ Gets an epic ready for the Epic playbook (Cookbook Path 2), so the run starts al
 
 Leonardo is never asked during prep. Precedent: vault `How-I-Work/Autonomy.md`.
 
-- Every call is made by the worker or Maestro from the spike, tech design, epic text, code and vault precedents: scope gaps, product-shaped questions, splits, waves, backlog moves, AC fixes, test-strategy questions, e2e keep or Won't Do, keeping Test Strategy Stories out of the run. Unclear call: Juiz, never Leonardo.
+- Every call is made by the worker or Maestro from the spike, tech design, epic text, code and vault precedents: scope gaps, product-shaped questions, splits, waves, backlog moves, AC fixes, test-strategy questions, e2e keep or Won't Do, keeping Test Strategy Stories out of the run, small copy, Sentry settings (from Sentry data), metric definitions. Unclear call: Juiz, never Leonardo.
+- No analytics notice step, ever.
+- New alerts and monitors route to Slack `#temp-funnel-monitoring`.
 - Each decision is written where it applies: a ticket comment with the reason and what would change it.
 - Pre-approved Jira writes: comments, fields, AC edits, moves, splits (new Stories), closing as Won't Do, unlinking from the epic.
-- Still never without Leonardo: outbound messages (Slack, email, asking QA or product), production actions, anything on the human prerequisite checklist except Flagsmith flags. List them on the epic (check 11), never ask.
+- Still never without Leonardo: outbound messages (Slack, email, asking QA or product), production actions, the human list in check 11. Listed on the epic, never asked.
 
 Sources (re-read when ls-eng changes): Cookbook Confluence 6391267333 ("Path 2", "EB-optional paths", "Trip-wires"). Playbook `brain/plugins/engineering/data/playbooks/epic.md` Steps 1-3.
 
@@ -49,16 +51,16 @@ Run them all, then fix. Jira through the Atlassian plugin (`mcp__plugin_atlassia
    - Not already covered by a spec in `qa-web-end-to-end` or by a lower-level test (unit, integration, API) in the dev repos.
    - Coverage is good: it tests the risky part, not only the happy path.
    - Worth the cost and flakiness of an e2e run.
-   - Keep: verdict comment, trim the Task to uncovered rows.
+   - Keep: verdict comment, trim the Task to uncovered rows, strip the "confirm with QA" note. This review is the confirmation.
    - Not worth it: close as `Won't Do` (Jira `Closed` transition through the Atlassian plugin; `jira_ticket.py` refuses `Closed`), comment why and name what covers it.
    - Close an `API` test-data Task the same way when no kept e2e Task needs it.
    - Then update the epic's last-wave list and the coverage table in the Test Strategy Story.
 10. **Waves.** A child that builds on an unmerged sibling is wave 2 (or later). Write the waves in the epic description:
    - Wave 1: `/ls-eng:work <KEY>` per wave-1 child (one session each).
    - Wave 2+: once wave N merged, `/ls-eng:work <EPIC>`. Merged children skip, the rest start on a master that has their dependency.
-11. **Prerequisites checklist** on the epic description: feature flags (Flagsmith), monitors, secrets, provisioning, owners. Each a checkbox with owner.
-   - Flagsmith flags: worker creates them through the Chrome MCP (`mcp__claude-in-chrome__*`, Leonardo's signed-in Chrome). Default off in every environment, never enable, never touch an existing flag. Open each environment and verify the flag is there and off, then tick its checkbox.
-   - Rest is Leonardo's: listed only, not asked, not done.
+11. **Prerequisites.**
+   - Flagsmith flags: worker creates them through the Chrome MCP (`mcp__claude-in-chrome__*`, Leonardo's signed-in Chrome). Default off in every environment, never enable, never touch an existing flag. Open each environment and verify the flag is there and off.
+   - Human list on the epic description: only what a bot truly cannot do. Examples: `system_metrics` Terraform apply (Leonardo), release-PR labels like `migrations-approved`, merges. One checkbox each, in plain words: what it is, who does it, what happens without it.
 12. **Backlog off the epic.** PE has no Backlog status. Unlink backlog tickets from the epic, park in New, no sprint, label (example `post-signup-backlog`), one comment why.
 
 ## Done = epic ready for wave 1
