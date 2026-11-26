@@ -17,4 +17,4 @@ Run every check, then report once. Do not stop at the first failure. Pass: one l
 | RAM headroom | `free -g`, and no other api quality gate running (`docker ps`) | Wait, or stop the idle container |
 | ls-eng current | `claude plugin list` version against the marketplace | `claude plugin marketplace update lawnstarter-plugins && claude plugin update ls-eng@lawnstarter-plugins` |
 
-Skip a check the planned work does not need (no devbox, no MFA check).
+Skip a check the planned work does not need (no devbox, no MFA check). Research or Jira-only worker: still run Atlassian and GitHub.

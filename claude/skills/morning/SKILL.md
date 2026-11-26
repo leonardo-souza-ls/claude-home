@@ -29,7 +29,7 @@ Prompt template (fill dates):
 
 > Gather a work triage for Leonardo Souza in LawnStarter Jira (PE project). Today is {DATE}.
 >
-> TOOLING (learned 2026-08-10): `mcp__atlassian__*` server may be broken ("Cannot read properties of undefined (reading 'map')"). `mcp__claude_ai_Atlassian__searchJiraIssuesUsingJql` works but silently truncates results (~5 rows, no cursor). PREFERRED PATH: brain's REST layer at `~/Projetos/Lawnstarter/brain/scripts/jira/jira_ticket.py`: drive it with small throwaway python helpers in the scratchpad for JQL search and comment reads. Try MCP first; fall back without burning time.
+> TOOLING: use the Atlassian plugin (`mcp__plugin_atlassian_atlassian__*` or `mcp__atlassian__*`). Never `mcp__claude_ai_Atlassian__*`: dead v1 SSE endpoint. FALLBACK: brain's REST layer at `~/Projetos/Lawnstarter/brain/scripts/jira/jira_ticket.py`: drive it with small throwaway python helpers in the scratchpad for JQL search and comment reads. Try MCP first; fall back without burning time.
 >
 > Gather:
 > 1. Open assigned tickets: JQL `assignee = currentUser() AND resolution IS EMPTY`. CRITICAL: in the PE workflow, Released and Closed tickets land with resolution=None: check status and EXCLUDE Released/Closed from "in-flight". Report key | type | status | priority | updated | one-line summary.

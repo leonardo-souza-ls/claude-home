@@ -25,7 +25,7 @@ If the anchor is an **epic**, expand: fetch child issues and run the same analys
 
 ## 2. Gather evidence (parallelize where possible)
 
-- **Jira** — fetch the ticket: status, assignee, subtasks (list them explicitly — QA/Test Strategy subtasks are easy to miss), acceptance criteria, open blockers/links. Use whichever Atlassian tool prefix exists in the session (`mcp__claude_ai_Atlassian__*` or `mcp__atlassian__*`); tool grants must match the exact server prefix.
+- **Jira** — fetch the ticket: status, assignee, subtasks (list them explicitly — QA/Test Strategy subtasks are easy to miss), acceptance criteria, open blockers/links. Use the Atlassian plugin (`mcp__plugin_atlassian_atlassian__*` or `mcp__atlassian__*`), never `mcp__claude_ai_Atlassian__*` (dead v1 SSE endpoint); tool grants must match the exact server prefix.
 - **Git** — current branch, uncommitted changes, unpushed commits, branch vs origin state.
 - **GitHub** — PRs referencing the ticket/branch (`gh pr list --search`), each PR's review state, unresolved review threads, CI checks (`statusCheckRollup`: filter `(.conclusion // .state)` — StatusContext nodes have `state` only).
 - **Session/background work** — running or completed background tasks and agents (TaskList / task notifications), workflows still in flight. Never report a pending agent's result as done.
