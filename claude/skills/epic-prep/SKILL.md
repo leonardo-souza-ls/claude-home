@@ -33,14 +33,23 @@ Run them all, then fix. Jira through the Atlassian plugin (`mcp__plugin_atlassia
 
 8. **Test strategy.** Once the child set is final (after splits and backlog moves, before wave 1): `/ls-eng:epic-test-strategy <EPIC>`, in brain. It reads the epic, PRD, tech design, Figma and linked Confluence, and drafts a scenario coverage table.
    - Writes: the table into the epic's `... Test Strategy` child Story (never `... Test Strategy Execution`). Then one Task under the epic per scenario worth automating (`Web e2e - <journey>` / `Mobile e2e - <journey>`), plus an `API` Task for missing test data, linked as a `Blocks` blocker of its e2e Task. Labels `ts-row-<N>` make re-runs safe.
-   - Asks the human: create the Test Strategy child if missing; pick when several match; accept or reject universal edge-case rows; platform when inputs do not show it; overwrite when the destination has content. Run it live, not in a worker that cannot ask.
-   - After: its new tickets are epic children too. Run checks 1-7 on them: swap each API-to-e2e `Blocks` link for a `Builds on` line, and put e2e Tasks in the last wave. The Test Strategy Stories are QA work the epic run would still start: add how to keep them out to the decision batch (check 12).
-9. **Waves.** A child that builds on an unmerged sibling is wave 2 (or later). Write the waves in the epic description:
+   - Asks the human: create the Test Strategy child if missing; pick when several match; accept or reject universal edge-case rows; platform when inputs do not show it; overwrite when the destination has content. Maestro or the running agent answers these questions itself (precedent in vault `How-I-Work/Autonomy.md`), then reports each decision to Leonardo for review.
+   - After: its new tickets are epic children too. Run checks 1-7 on them: swap each API-to-e2e `Blocks` link for a `Builds on` line, and put e2e Tasks in the last wave. The Test Strategy Stories are QA work the epic run would still start: add how to keep them out to the decision batch (check 13).
+9. **Review the e2e Tasks.** Worker, no human. Per e2e Task:
+   - Scenario makes sense against the dev tickets' AC.
+   - Not already covered by a spec in `qa-web-end-to-end` or by a lower-level test (unit, integration, API) in the dev repos.
+   - Coverage is good: it tests the risky part, not only the happy path.
+   - Worth the cost and flakiness of an e2e run.
+   - Keep: verdict comment, trim the Task to uncovered rows.
+   - Not worth it: close as `Won't Do` (Jira `Closed` transition through the Atlassian plugin; `jira_ticket.py` refuses `Closed`), comment why and name what covers it.
+   - Close an `API` test-data Task the same way when no kept e2e Task needs it.
+   - Then update the epic's last-wave list and the coverage table in the Test Strategy Story.
+10. **Waves.** A child that builds on an unmerged sibling is wave 2 (or later). Write the waves in the epic description:
    - Wave 1: `/ls-eng:work <KEY>` per wave-1 child (one session each).
    - Wave 2+: once wave N merged, `/ls-eng:work <EPIC>`. Merged children skip, the rest start on a master that has their dependency.
-10. **Human prerequisites checklist** on the epic description: feature flags, monitors, secrets, provisioning, owners. Each a checkbox with owner. These are not agent work.
-11. **Backlog off the epic.** PE has no Backlog status. Move backlog tickets off the epic, park in New, no sprint, label (example `post-signup-backlog`), one comment why.
-12. **Owner decisions batched.** Collect every open call (split or not, repo choice, scope, AC conflicts) into one Needs-you item, one `--ask` per decision with options. Never ask one at a time mid-run.
+11. **Human prerequisites checklist** on the epic description: feature flags, monitors, secrets, provisioning, owners. Each a checkbox with owner. These are not agent work.
+12. **Backlog off the epic.** PE has no Backlog status. Move backlog tickets off the epic, park in New, no sprint, label (example `post-signup-backlog`), one comment why.
+13. **Owner decisions batched.** Collect every open call (split or not, repo choice, scope, AC conflicts) into one Needs-you item, one `--ask` per decision with options. Never ask one at a time mid-run.
 
 ## Done = dry run with no start questions
 
