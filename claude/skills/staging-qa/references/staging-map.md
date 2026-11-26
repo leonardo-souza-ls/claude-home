@@ -1,7 +1,7 @@
 # Staging map per repo
 
 Merging to `master` deploys to staging. A bot opens `master -> deployed` (the train) within ~60 s. Only the train
-promotes to production. Staging occupancy rules: `~/Projetos/Lawnstarter/CLAUDE.md`.
+promotes to production, and every train auto-merges in 3 to 15 min. To check staging first, hold it with `deploy-hold`: skill `ship-pr`, "Check staging before production". Staging occupancy rules: skill `ship-pr`.
 
 | Repo | App | Staging host(s) | Deploy | Workflow name on master |
 |---|---|---|---|---|
@@ -35,4 +35,4 @@ gh run view <id> --repo lawnstarter/<repo> --json jobs --jq '.jobs[] | "\(.statu
 gh pr list --repo lawnstarter/<repo> --state open --base deployed --json number,title,mergeStateStatus
 ```
 
-api.lawnstarter.com since 2026-11-09: staging is owned by the cloudops-agent Staging queue (board in `#api-staging`, CloudOps Bot `Now: … · Line: …`). Staging queue labels: `staging-check` (merged PR, 60 min), `staging-hold` (open PR, 2 h). They do not hold the train. The api and signup-api trains auto-merge, so for api hold the train with `deploy-hold` on the train PR (skill `ship-pr`).
+api.lawnstarter.com since 2026-11-09: staging is owned by the cloudops-agent Staging queue (board in `#api-staging`, CloudOps Bot `Now: … · Line: …`). Staging queue labels: `staging-check` (merged PR, 60 min), `staging-hold` (open PR, 2 h). They do not hold the train.
