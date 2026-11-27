@@ -1,6 +1,6 @@
 ---
 name: jira-flow
-description: How to move a PE Jira ticket through the board - the Test Strategy subtask gate, the Bug and Story ladder from In Review to Released, and why Closed means cancelled. Use when moving, walking or transitioning a PE ticket, when a ticket looks stuck in In Review, or after a train merged.
+description: How to move a PE Jira ticket through the board - the Test Strategy subtask gate, the Bug and Story ladder from In Review to Released, the Task ladder to Done, and why Closed means cancelled on Bugs and Stories. Use when moving, walking or transitioning a PE ticket, when a ticket looks stuck in In Review, or after a train merged.
 ---
 
 # Jira board flow (PE project)
@@ -24,6 +24,10 @@ python3 scripts/jira/jira_ticket.py walk --issue PE-XXXXX \
 Shortcut on a Bug: `In Progress` offers `Ready for Release` (id 3) directly, with the subtask still open. But `Ready for Release → Released` (id 251) only appears once the subtask is closed, so close it before walking to Released.
 
 Bug ladder from `In Review`: `Ready for QA → In QA → Ready for Staging → In Staging → Ready for Release → Released`. The landing state for shipped work is **`Released`**, with `resolution=None` — that's normal for this workflow, not a gap. The subtask's own `Close` (id 341) is a real completion transition, distinct from the cancel `Closed` (id 101).
+
+## Task ladder
+
+Tasks (e2e and similar) have no Test Strategy gate and no Released. Set Task Type (Other if none fits) and Story Points first (precedent PE-89533; field ids in vault `How-I-Work/Jira.md`), then: `New → Ready for Dev → In Progress → In Review → Done`. `Done` is transition id 41, resolution Done, status then shows `Closed`. For a Task this is the real completion, not the cancel `Closed` (id 101) of Bugs and Stories (PE-90840, PE-90841, 2026-11-27).
 
 Inspect available transitions rather than guessing a path:
 ```bash
