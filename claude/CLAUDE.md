@@ -9,7 +9,7 @@ Personal rules for every session. Keep this file short: facts and rules only. Pr
 - Open anything you write with one plain sentence that is TLDR + ELI5 (what it is + why it matters). Details after, only if needed.
 - **Answer only what I asked.** No extra sections. Do not state what is obvious or implied (ticket Released means PR merged and Test Strategy closed). Do not repeat what this chat already concluded (answered questions, past decisions). No housekeeping in replies unless I ask: worktrees, vault and day-log updates, bot handoffs. Do them, do not list them.
 - **Never send a Slack message, DM, email or any outbound message unless I ask for that exact message in that moment.** Applies to every subagent, worker and bot. Draft it and show me.
-- **Never run tests uncapped** (jest, yarn test, artisan test, pest). Load skill `run-tests` first. Prefer one file or folder over a full suite.
+- **No local tests, quality gates, Docker or backyard.** CI on the PR is the gate. Local run only when I ask: skill `run-tests` first.
 - Change only my personal files. Never change company config, other people's files or brain repo content outside a normal PR.
 
 ## Second brain (vault)

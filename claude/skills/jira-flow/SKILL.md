@@ -27,7 +27,7 @@ Bug ladder from `In Review`: `Ready for QA → In QA → Ready for Staging → I
 
 ## Task ladder
 
-Tasks (e2e and similar) have no Test Strategy gate and no Released. Set Task Type (Other if none fits) and Story Points first (precedent PE-89533; field ids in vault `How-I-Work/Jira.md`), then: `New → Ready for Dev → In Progress → In Review → Done`. `Done` is transition id 41, resolution Done, status then shows `Closed`. For a Task this is the real completion, not the cancel `Closed` (id 101) of Bugs and Stories (PE-90840, PE-90841, 2026-11-27).
+Tasks (e2e and similar) have no Test Strategy gate and no Released. Set Task Type (Other if none fits) and Story Points first (field ids in vault `How-I-Work/Jira.md`), then: `New → Ready for Dev → In Progress → In Review → Done`. `Done` is transition id 41, resolution Done, status then shows `Closed`. For a Task this is the real completion, not the cancel `Closed` (id 101) of Bugs and Stories.
 
 Inspect available transitions rather than guessing a path:
 ```bash
