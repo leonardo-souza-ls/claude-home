@@ -1,7 +1,6 @@
 ---
 name: week-prep
 description: Compile one week of work into a per-pillar evidence note in the vault (Evidences/Weekly), then on request fill the EM eval spreadsheet column for that week
-disable-model-invocation: true
 ---
 
 # Week Prep

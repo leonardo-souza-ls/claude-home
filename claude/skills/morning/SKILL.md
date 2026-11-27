@@ -1,13 +1,13 @@
 ---
 name: morning
-description: Start-of-day triage for Leonardo: fan out parallel agents over Jira, GitHub PRs, and Slack, read the Obsidian vault (follow-ups, yesterday's journal, ideas queue), then synthesize what needs attention today and what to focus on, closing with a cowsay-style TLDR of the day. Use when the user asks "what needs my attention", "what should I work on today", "morning", "morning triage", or at the start of a workday.
+description: Start-of-day triage for Leonardo: fan out parallel agents over Jira, GitHub PRs, Slack (read-only) and AI news, read the Obsidian vault and Orca bot items, then write the judgement JSON and rebuild the Morning Brief page (brief/data/data.json), ending with one chat line: the link plus the top 3 things. Use when the user asks "what needs my attention", "what should I work on today", "morning", "morning triage", or at the start of a workday.
 ---
 
 # Morning
 
 ## What this does
 
-Spawns 3 parallel background agents (Jira, GitHub, Slack), waits for all three reports, then synthesizes a single prioritized briefing: critical path, blocked-on-me, blocked-on-others (nudges), housekeeping, not-urgent, and closes with a cowsay-style TLDR bubble summing up the day. Read-only: never sends Slack messages, never merges, never transitions tickets. Offer follow-up actions at the end; execute only on explicit ask.
+Spawns 4 parallel background agents (Jira, GitHub, Slack, AI news), reads the vault and Auditor output, then writes the judgement JSON and runs the generator that fills the Morning Brief page (http://brief.localhost:8787, source `~/Projetos/Lawnstarter/home/brief/`). The chat answer is one short message. Read-only everywhere: never sends Slack, email or any outbound message, never merges, never transitions tickets, never posts.
 
 ## Constants (verified 2026-09-17: re-verify if a lookup fails)
 
@@ -21,7 +21,7 @@ Spawns 3 parallel background agents (Jira, GitHub, Slack), waits for all three r
 
 Compute from today's date in context. Lookback = through the previous business day; on Monday look back through Friday. Pass concrete dates into every agent prompt: agents have no date context of their own.
 
-## Step 1: spawn all 3 agents in ONE message (parallel, background)
+## Step 1: spawn all 4 agents in ONE message (parallel, background)
 
 ### Agent A: jira-scan
 
@@ -68,75 +68,72 @@ Prompt template:
 >
 > Report: (a) unanswered asks (channel, who, what, permalink, when), (b) staging/release items, (c) time-sensitive today, (d) already-resolved (so main agent doesn't re-raise). Portuguese messages stay in Portuguese.
 
+### Agent D: ai-news-scan
+
+Prompt template:
+
+> AI news scan for a senior engineer who works all day in Claude Code with Orca multi-agent workers, Jira, GitHub and Slack. Today is {DATE}; look back through {LOOKBACK_START}. Sources, only these: Claude Code changelog (https://code.claude.com/docs/en/changelog and the GitHub CHANGELOG of anthropics/claude-code), Anthropic news (https://www.anthropic.com/news), Simon Willison's blog (https://simonwillison.net/), Hacker News front page (https://news.ycombinator.com/) AI items only.
+>
+> Return at most 5 items, newest and most useful first, only items from the lookback window that change how this person could work this week. For each: headline, source with date, exact link, what (one plain line), try (one line "try this in your workflow", concrete, under 15 minutes). Fewer items, or none, when nothing is relevant. Never pad. Read-only.
+
 ## Step 1.5: read the vault (main session, while agents run)
 
-Small local files — read directly, no agent. All read-only; missing files are normal, skip silently.
+Small local files: read directly, no agent. All read-only; missing files are normal, skip silently.
 
 1. **Follow Ups** (`Quick Notes/Follow Ups.md`): surface `[<]` items dated today or overdue, and `[ ]` actions still open. Ignore entries fully done (`[x]`/`[w]`).
-2. **Yesterday's journal** (`Journal/{YESTERDAY}.md`): mine "Blocked / open" (`[!]`) and "Follow-ups" for items still relevant today. If the note doesn't exist, add a housekeeping item: "yesterday has no journal — run /journal {YESTERDAY}".
-3. **Ideas queue** (`Share Ideas/Ideas to Share.md`): count entries at `[ ] not shared yet`. If 1+, add a quick win: "idea queue has {N} — drip one with /ai-share post". Skip if one was already shared today.
-4. **Latest weekly note** (`Evidences/Weekly/`, newest file): pending `[/]` verifications and `[!]` gaps — these are eval evidence waiting on him. On Friday (or if no weekly note exists for the current week), add a housekeeping item: "run /week-prep before updating the spreadsheet".
+2. **Yesterday's journal** (`Journal/{YESTERDAY}.md`): mine "Blocked / open" (`[!]`) and "Follow-ups" for items still relevant today. If the note doesn't exist, add a housekeeping item: "yesterday has no journal: run /journal {YESTERDAY}".
+3. **Ideas queue** (`Share Ideas/Ideas to Share.md`): count entries at `[ ] not shared yet`. If 1+, add a quick win: "idea queue has {N}: drip one with /ai-share post". Skip if one was already shared today.
+4. **Latest weekly note** (`Evidences/Weekly/`, newest file): pending `[/]` verifications and `[!]` gaps: these are eval evidence waiting on him. On Friday (or if no weekly note exists for the current week), add a housekeeping item: "run /week-prep before updating the spreadsheet".
+5. **Orca items**: `orca bot item list --bot Maestro`: what is waiting, what needs him. The generator also pulls these; read them to rank focus and spot decisions.
+6. **Auditor output**: `orca bot chats --bot Auditor --json` (last said of each chat active in the last 24 h) and `orca bot item list --bot Auditor`. Use only what the Auditor really said. If a chat row is cut off and the point is unclear, leave it out. No Auditor output in 24 h means an empty list.
 
 ## Step 2: collect
 
-Agents idle-notify when done; if a notification arrives without the report, SendMessage asking for the final report. Wait for ALL three before synthesizing. Never fabricate a pending agent's results.
+Agents idle-notify when done; if a notification arrives without the report, SendMessage asking for the final report. Wait for ALL four before writing. Never fabricate a pending agent's results. A source that is down (Slack MCP, Atlassian) is skipped: add one `headsUp` item `{type: "update", title: "Slack not read today: <reason>"}` and continue.
 
-## Step 3: synthesize
+## Step 3: write the judgement JSON
 
-One briefing, this structure:
-
-1. **Do first (critical path)**: release-train blockers, hard deadlines, explicit asks with dates.
-2. **Ordered chains**: cross-reference Jira+GitHub: if his own comments/tickets impose deploy order between PRs, state it and hold later merges.
-3. **Blocked on him**: PRs/threads needing his action, with the concrete command or reply needed.
-4. **Housekeeping quick wins**: Test Strategy subtasks, closable tickets, stale asks to re-raise.
-5. **Not urgent, note**: informational; include tooling breakage seen by agents.
-6. **Suggested sequence** + offer to execute (nudges as drafts, update-branch, subtask walks). Execute nothing without explicit ask.
-
-Vault folding rules:
-- Due/overdue `[<]` follow-ups land in **Do first** (if dated today or a deadline) or **Blocked on him**; the rest go to housekeeping.
-- Journal `[!]` blocked items merge with Jira/GitHub blocked items — same underlying thing appears once, vault wording plus the live link.
-- Idea drip, missing journal, and /week-prep reminders are always **Housekeeping quick wins**, never critical path.
-- Pending eval verifications (`[/]` in the weekly note) go to housekeeping with their dates; overdue ones get flagged.
-
-Cross-check rules:
-- Same ticket in multiple sources → merge into one item, don't repeat.
-- Slack "already-resolved" list overrides Jira/GitHub staleness flags.
-- A PR "ready to merge" is NOT ready if the Jira scan shows deploy-order constraints or an open train occupying staging (api: Staging queue board + auto-merge state; customer-platforms: git layer AND human /ls_queue holder; others: git layer).
-
-## Step 4: close with the TLDR bubble
-
-Last thing in the reply, after the briefing and the offer to execute. Nothing comes after it.
-
-Summarize **the day**, not the skill run: the single most important thing plus the overall shape of the day (busy / light / one blocker / waiting on others). 1-2 short sentences, max ~45 words, plain language a non-engineer gets. Ticket keys and PR numbers are allowed; jargon is not.
-
-Render it in the `/tldr` cowsay format (`~/.claude/commands/tldr.md` holds the canonical spec). Inline copy so this skill stands alone:
-
-- Wrap the text to max 54 chars per line, word boundaries only.
-- Bubble width = longest wrapped line. Pad every content line with spaces to that width so the right border lines up. Count characters, do not eyeball.
-- Top rule: one space + `_` repeated (width + 2). Bottom rule: one space + `-` repeated (width + 2).
-- One line of text: `< text >`. Two or more: `/ \` first, `| |` middle, `\ /` last.
-- Then the tail (`\` indented 8, `\` indented 9) and the mascot art, copied byte for byte, never redrawn.
-- No backticks inside the bubble: they break the frame.
-- Keep the user's language (Portuguese in, Portuguese out).
-- Put the whole block in a plain fenced code block.
-
-Shape:
+Synthesize into `~/Projetos/Lawnstarter/home/brief/data/judgement.json`. Only the judgement parts go here. The generator fills journal, pillar counts, vault follow-ups, Orca items and GitHub PRs by itself and merges them after yours (your items come first; same link = one item).
 
 ```
- _____________________
-/ first wrapped line  \
-| middle wrapped line |
-\ last wrapped line   /
- ---------------------
-        \
-         \
-     _-----_
-    |       |
-    |--(o)--|
-   `---------´
-    ( _´U`_ )
-    /___A___\
-     |  ~  |
-   __'.___.'__
- ´   `  |° ´ Y `
+{
+  date: "YYYY-MM-DD",                       // today, the generator refuses any other day
+  focus[]:     { what, why, link, tag? }    // max 3, ranked, the critical path
+  needsYou[]:  { kind: review|decision|question|merge, title, link, note? }   // Jira and Slack asks, unanswered only
+  headsUp[]:   { type: incident|decision|update|thread, title, when, link }
+  opportunities[]: { title, pillar?, why, link, step }   // max 3, see Growth rules
+  news[]:      { headline, source, link, what, try }     // max 5, from Agent D
+  auditor[]:   { title, detail }                         // real Auditor output only
+  followUps[]?, watches[]?, inFlight[]?                  // optional extras, same shape as brief/README.md
+}
 ```
+
+Ranking and merge rules (from the old synthesis, still true):
+- Focus = do first: release-train blockers, hard deadlines, explicit asks with dates, ordered deploy chains (hold later merges when his own comments impose an order).
+- Same ticket in several sources: one item, vault wording plus the live link.
+- Slack "already-resolved" overrides Jira and GitHub staleness flags.
+- A PR is not "ready to merge" when the Jira scan shows deploy-order constraints or staging is occupied (api: Staging queue board + auto-merge; customer-platforms: git layer AND /ls_queue holder).
+- Housekeeping (missing journal, idea drip, /week-prep, Test Strategy subtasks) goes to `headsUp` as `update`, never to focus.
+
+Content rules:
+- **Growth**: max 3 `opportunities`. Each tied to a real ticket, thread or pillar gap (pillar with low evidence count in `Evidences/evidence-log.md`, last 14 days), with that link. Each `step` is a first step under 30 minutes. Nothing real means an empty list. Never generic advice.
+- **AI news**: max 5, only from the 4 sources in Agent D, each with one `try` line for his workflow. Nothing relevant means fewer items or none.
+- **Auditor**: real Auditor output only (Step 1.5 item 6), else an empty list.
+- No SAMPLE content ever: no `sample` field, no placeholder text, no invented links. Links are `http(s)` URLs or empty.
+- Plain short text, eighth grade English, no em dashes.
+
+## Step 4: run the generator
+
+```
+~/Projetos/Lawnstarter/home/brief/bin/build-brief
+```
+
+It validates the whole file against the shape in `brief/README.md`. On failure it prints the reason, exits non-zero and leaves the old `data.json` (the page then shows the red stale light). Fix the judgement JSON and run it again. If it still fails, say so in the chat line.
+
+## Step 5: answer
+
+Exactly one short chat message, nothing else: the link `http://brief.localhost:8787` plus the top 3 things (the 3 focus items, a few words each). Example:
+
+`Brief ready: http://brief.localhost:8787. Top 3: flag plan PE-90085, land PE-90700, read 15:00 UTC Metabase.`
+
+No briefing in chat, no ASCII art, no offer list. Execute nothing more unless he asks.

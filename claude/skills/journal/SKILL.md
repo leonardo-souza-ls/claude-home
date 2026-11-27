@@ -1,7 +1,6 @@
 ---
 name: journal
 description: Write today's end-of-day journal note into the Obsidian vault from Claude session transcripts and the evidence log
-disable-model-invocation: true
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, Task, mcp__atlassian__get_my_recent_confluence_pages, mcp__atlassian__search_pages_by_user_involvement
 ---
 
@@ -180,6 +179,7 @@ Writing rules:
 1. Write the note and print its path.
 2. If any **Follow-ups** look multi-day, suggest (do not auto-apply) adding them to `Quick Notes/Follow Ups.md`.
 3. If any **Evidence candidate** is not yet in the evidence log, flag it: "worth an evidence-log entry — want me to append it?"
+4. Run `~/Projetos/Lawnstarter/home/brief/bin/render-journal` so the Morning Brief page shows the new note.
 
 ## Error handling
 

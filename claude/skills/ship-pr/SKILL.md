@@ -97,7 +97,7 @@ Before merging a feature PR to `master`, staging must be free on BOTH layers:
      --json number,title,createdAt,mergeStateStatus,reviewDecision
    ```
    Non-empty ⇒ **wait** (it clears itself in minutes now that trains auto-merge; an older open train is held or red). Empty ⇒ free.
-2. **Human layer** (`customer-platforms` only) — someone may hold the env via the `/ls_queue` bot (`Lawnstarter SlackBot v2`) in `#customer-platform-staging`. Check for a **Holder**; the channel topic also shows it. Claim is `/ls_queue ack` within 5 min of being next up; releasing hands off to **Next up**. Other repos may join the queue later; re-check `#pe` announcements before trusting this row. No `master -> deployed` train open: skip the `/ls_queue` turn and merge the approved PR (merge go stays Leonardo's).
+2. **Human layer** (`customer-platforms` only) — someone may hold the env via the `/ls_queue` bot (`Lawnstarter SlackBot v2`) in `#customer-platform-staging`. Check for a **Holder**; the channel topic also shows it. Claim is `/ls_queue ack` within 5 min of being next up; releasing hands off to **Next up**. Other repos may join the queue later; re-check `#pe` announcements before trusting this row. No `master -> deployed` train open: skip the `/ls_queue` turn and merge the PR once green and verified (no ask to Leonardo).
 
 Also confirm no CI is mid-flight on the PR itself (`gh pr checks <n>` ⇒ zero `pending`). Merging a train to `deployed` re-triggers `Build and Deploy` across every open PR branch, so a wave of running jobs right after someone else's train lands is normal — wait it out.
 
