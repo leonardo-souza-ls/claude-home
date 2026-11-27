@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Morning Brief</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect x='2' y='2' width='4' height='4' fill='%23ffcd75'/%3E%3Crect x='3' y='0' width='2' height='1' fill='%23ef7d57'/%3E%3Crect x='3' y='7' width='2' height='1' fill='%23ef7d57'/%3E%3Crect x='0' y='3' width='1' height='2' fill='%23ef7d57'/%3E%3Crect x='7' y='3' width='1' height='2' fill='%23ef7d57'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/brief.css">
+</head>
+<body>
+<div class="sky" aria-hidden="true"><div class="stars"></div><div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div></div>
+
+<nav class="topbar" aria-label="Sections">
+  <a class="logo px" href="#top"><span class="logo-sun" data-sprite="sun"></span>MORNING<b>BRIEF</b></a>
+  <div class="jumps">
+    <a class="px" href="#today"><span data-sprite="sun"></span>TODAY</a>
+    <a class="px" href="#growth"><span data-sprite="sprout"></span>GROWTH</a>
+    <a class="px" href="#ai"><span data-sprite="robot"></span>AI</a>
+    <a class="px" href="#journal"><span data-sprite="book"></span>JOURNAL</a>
+  </div>
+</nav>
+
+<main id="top">
+  <header class="hud panel" id="hud">
+    <div class="hud-main">
+      <p class="px hud-kicker">PLAYER 1 <span class="cursor">_</span></p>
+      <h1 class="px hud-date" id="hud-date">LOADING</h1>
+      <p class="hud-sub" id="hud-sub"></p>
+    </div>
+    <div class="hud-side">
+      <div class="status px" id="status"><i class="led"></i><span>...</span></div>
+      <div class="hud-stats" id="hud-stats"></div>
+    </div>
+    <div class="hud-sprite" data-sprite="bigsun" aria-hidden="true"></div>
+  </header>
+
+  <section id="today" class="zone">
+    <h2 class="zone-title px"><span data-sprite="sun"></span>DAILY BRIEF</h2>
+
+    <div class="block">
+      <h3 class="block-title px">FOCUS TODAY <small>MAX 3 QUESTS</small></h3>
+      <div class="quests" id="focus"></div>
+    </div>
+
+    <div class="block panel">
+      <h3 class="block-title px">NEEDS YOU</h3>
+      <ul class="rows" id="needs"></ul>
+    </div>
+
+    <div class="duo">
+      <div class="block panel"><h3 class="block-title px">IN FLIGHT</h3><div id="inflight"></div></div>
+      <div class="block panel"><h3 class="block-title px">HEADS UP</h3><ul class="rows" id="headsup"></ul></div>
+    </div>
+
+    <div class="duo">
+      <div class="block panel"><h3 class="block-title px">FOLLOW-UPS</h3><ul class="rows checks" id="followups"></ul></div>
+      <div class="block panel"><h3 class="block-title px">PRODUCTION WATCHES</h3><ul class="rows" id="watches"></ul></div>
+    </div>
+  </section>
+
+  <section id="growth" class="zone">
+    <h2 class="zone-title px"><span data-sprite="sprout"></span>GROWTH + OPPORTUNITIES</h2>
+    <div class="block panel">
+      <h3 class="block-title px">EVAL PILLARS <small>EVIDENCE, LAST 2 WEEKS</small></h3>
+      <div class="xp" id="pillars"></div>
+    </div>
+    <div class="cards" id="opps"></div>
+  </section>
+
+  <section id="ai" class="zone">
+    <h2 class="zone-title px"><span data-sprite="robot"></span>AI NEWS + WORKFLOW</h2>
+    <div class="cards news" id="news"></div>
+    <div class="block panel auditor">
+      <h3 class="block-title px"><span data-sprite="robot"></span>AUDITOR SUGGESTIONS</h3>
+      <ul class="rows" id="auditor"></ul>
+    </div>
+  </section>
+
+  <section id="journal" class="zone">
+    <h2 class="zone-title px"><span data-sprite="book"></span>JOURNAL</h2>
+    <div class="book" id="book">
+      <div class="page left" id="page-left">
+        <h3 class="hand">Days</h3>
+        <ol class="daylist" id="daylist"></ol>
+      </div>
+      <div class="spine" aria-hidden="true"></div>
+      <div class="page right" id="page-right">
+        <article class="entry" id="entry" aria-live="polite"></article>
+      </div>
+      <div class="book-nav">
+        <button class="px btn" id="prev" type="button">&lt; OLDER</button>
+        <span class="px pagenum" id="pagenum"></span>
+        <button class="px btn" id="next" type="button">NEWER &gt;</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot px">GAME SAVED <span id="foot-time"></span> <span class="cursor">_</span></footer>
+</main>
+
+<script src="assets/sprites.js"></script>
+<script src="assets/brief.js"></script>
+</body>
+</html>

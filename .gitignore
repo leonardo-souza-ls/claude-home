@@ -2,3 +2,5 @@
 work/
 vault/Secrets/
 vault/.obsidian/workspace*.json
+brief/data/
+__pycache__/

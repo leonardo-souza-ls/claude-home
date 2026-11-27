@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Refresh only journal.days in brief/data/data.json from vault/Journal/*.md.
+
+Fast, no agent, no network. Keeps updatedAt and every other part as is, so the
+status light still tells the age of the morning run. Fails (exit 1, file
+untouched) when data.json is missing or broken: run build-brief first.
+"""
+import os
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from brieflib import DATA, BriefError, journal_days, read_data, run_main, write_data  # noqa: E402
+
+
+def main():
+    if not os.path.exists(DATA):
+        raise BriefError('no data.json yet: run brief/bin/build-brief first')
+    try:
+        d = read_data()
+    except ValueError as e:
+        raise BriefError('data.json is not valid JSON: %s' % e)
+    d['journal'] = {'days': journal_days()}
+    write_data(d)
+    print('brief: journal refreshed, %d days, newest %s' % (len(d['journal']['days']),
+                                                           d['journal']['days'][0]['date'] if d['journal']['days'] else '-'))
+
+
+if __name__ == '__main__':
+    run_main(main)

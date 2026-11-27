@@ -1,0 +1,319 @@
+#!/usr/bin/env python3
+"""Rebuild brief/data/data.json from live sources plus the agent's judgement JSON.
+
+Usage: build-brief [--judgement PATH] [--date YYYY-MM-DD] [--out PATH]
+
+Deterministic parts (this script):
+  journal.days            vault/Journal/YYYY-MM-DD.md, last 10
+  growth.pillars          Evidences/evidence-log.md, entries in the last 14 days
+  today.followUps         Quick Notes/Follow Ups.md dated [<] items + open Handoffs/*.md
+  today.inFlight/needsYou/watches, ai.auditor   orca bot item list (all bots)
+  today.needsYou          gh: PRs with a review asked of you
+  today.inFlight          gh: your open PRs not already tied to an Orca item
+Judgement parts (data/judgement.json, written by the morning skill):
+  focus, needsYou, headsUp, opportunities, news, auditor (+ optional followUps,
+  watches, inFlight). Shape: brief/README.md.
+Any failure: exit 1, data.json untouched, page goes stale (red) after 24 h.
+"""
+import argparse
+import collections
+import datetime
+import json
+import os
+import re
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from brieflib import (DATA, VAULT, JUDGEMENT, BriefError, clean, journal_days,  # noqa: E402
+                      now_iso, run_main, write_data)
+
+PILLARS = {1: 'Feature Delivery', 2: 'Quality of What Ships', 3: 'Customer & Pro Impact',
+           4: 'Technical Judgement', 5: 'Team Partnership'}
+PILLAR_TARGET = 4          # evidence lines per pillar in 14 days
+FOLLOWUP_MAX = 10
+JIRA = 'https://lawnstarter.atlassian.net/browse/'
+
+
+def sh(cmd, timeout=60):
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise BriefError('%s: %s' % (cmd[0], e))
+    if p.returncode != 0:
+        raise BriefError('%s failed (%d): %s' % (' '.join(cmd[:4]), p.returncode, p.stderr.strip()[:300]))
+    return p.stdout
+
+
+def sh_json(cmd):
+    out = sh(cmd)
+    try:
+        d = json.loads(out)
+    except ValueError:
+        raise BriefError('%s: output is not JSON' % ' '.join(cmd[:4]))
+    if isinstance(d, dict) and d.get('ok') is False:
+        raise BriefError('%s: ok=false' % ' '.join(cmd[:4]))
+    return d
+
+
+def short(s, n):
+    s = re.sub(r'\s+', ' ', s or '').strip()
+    return s if len(s) <= n else s[:n - 3].rsplit(' ', 1)[0] + '...'
+
+
+def plain(s):
+    """Markdown and wikilinks to plain text."""
+    s = re.sub(r'\[\[([^\]|]+)\|?([^\]]*)\]\]', lambda m: m.group(2) or m.group(1), s)
+    s = re.sub(r'\[([^\]]+)\]\((https?://[^)]+)\)', r'\1', s)
+    return s.replace('`', '').replace('**', '').strip()
+
+
+def first_url(*texts):
+    for t in texts:
+        m = re.search(r'https?://[^\s)\]>]+', t or '')
+        if m:
+            return m.group(0)
+        m = re.search(r'\bPE-\d+\b', t or '')
+        if m:
+            return JIRA + m.group(0)
+    return ''
+
+
+# ---------- vault ----------
+
+def pillars(today):
+    path = os.path.join(VAULT, 'Evidences', 'evidence-log.md')
+    since = today - datetime.timedelta(days=14)
+    cnt = collections.Counter()
+    with open(path, encoding='utf-8') as fh:
+        for line in fh:
+            m = re.match(r'- (\d{4}-\d\d-\d\d) \| P([1-5])\b', line)
+            if m and since <= datetime.date.fromisoformat(m.group(1)) <= today:
+                cnt[int(m.group(2))] += 1
+    return [{'n': n, 'name': PILLARS[n], 'count': cnt[n], 'target': PILLAR_TARGET} for n in range(1, 6)]
+
+
+def followups(today):
+    path = os.path.join(VAULT, 'Quick Notes', 'Follow Ups.md')
+    items, section = [], ''
+    with open(path, encoding='utf-8') as fh:
+        for line in fh:
+            if line.startswith('## '):
+                section = line[3:].strip()
+                continue
+            m = re.match(r'- \[<\]\s*(.*)', line)
+            if not m:
+                continue
+            text = m.group(1).strip()
+            dm = re.match(r'(\d{4}-\d\d-\d\d)\s*(.*)', text)
+            due = dm.group(1) if dm else ''
+            rest = plain(dm.group(2) if dm else text)
+            title = section if not rest else (section + ': ' + rest if section else rest)
+            items.append({'title': short(plain(title), 110), 'due': due, 'link': first_url(text, section)})
+    # Window first (overdue up to 7 days, due in 14), then undated, then older overdue.
+    lo, hi = today - datetime.timedelta(days=7), today + datetime.timedelta(days=14)
+
+    def rank(f):
+        if not f['due']:
+            return (1, '')
+        d = datetime.date.fromisoformat(f['due'])
+        if lo <= d <= hi:
+            return (0, f['due'])
+        if d > hi:
+            return (3, f['due'])
+        return (2, str(-d.toordinal()))
+    items.sort(key=rank)
+    hand = []
+    hdir = os.path.join(VAULT, 'Handoffs')
+    for f in sorted(os.listdir(hdir)) if os.path.isdir(hdir) else []:
+        if f.endswith('.md'):
+            with open(os.path.join(hdir, f), encoding='utf-8') as fh:
+                body = fh.read()
+            hand.append({'title': 'Pick up handoff: ' + f[:-3], 'due': '', 'link': first_url(body)})
+    return (hand + items)[:FOLLOWUP_MAX]
+
+
+# ---------- orca ----------
+
+def orca_items():
+    bots = sh_json(['orca', 'bot', 'list', '--json'])['result']['bots']
+    out = []
+    for b in bots:
+        r = sh_json(['orca', 'bot', 'item', 'list', '--bot', b['name'], '--limit', '100', '--json'])['result']
+        for it in r.get('items', []):
+            it['_bot'] = b['name']
+            out.append(it)
+    return out
+
+
+def item_prs(it):
+    prs = {}
+    for l in it.get('links', []):
+        p = l.get('pr')
+        if p and p.get('url'):
+            prs[p['url']] = p
+    return list(prs.values())
+
+
+def item_link(it):
+    prs = item_prs(it)
+    if prs:
+        return prs[-1]['url']
+    for l in it.get('links', []):
+        if l.get('kind') == 'url' and re.match(r'^https?://', l.get('ref', '')):
+            return l['ref']
+    return first_url(it.get('title', ''))
+
+
+def item_text(it):
+    q = it.get('question') or {}
+    w = it.get('wait') or {}
+    return plain(q.get('gist') or q.get('text') or w.get('text') or it.get('description') or it.get('doneMeans') or '')
+
+
+def split_key(title, number):
+    m = re.match(r'\s*(PE-\d+)[^:]*:\s*(.+)', title)
+    if m:
+        return m.group(1), m.group(2)
+    m = re.search(r'\bPE-\d+\b', title)
+    return (m.group(0) if m else '#%d' % number), title
+
+
+def orca_parts(items):
+    needs, watches, auditor = [], [], []
+    groups = collections.OrderedDict()
+    pr_urls = set()
+    for it in items:
+        bot, st, title = it['_bot'], it.get('status'), plain(it.get('title', ''))
+        link = item_link(it)
+        for p in item_prs(it):
+            pr_urls.add(p['url'])
+        if st == 'needs_you':
+            needs.append({'kind': 'decision' if (it.get('question') or {}).get('decisions') else 'question',
+                          'title': short(title, 110), 'link': link or '',
+                          'note': short('%s item %d: %s' % (bot, it['number'], item_text(it)), 160)})
+        if bot.lower() == 'vigia':
+            watches.append({'title': short(title, 110), 'status': 'needs' if st == 'needs_you' else 'waiting',
+                            'when': short(item_text(it), 90), 'link': link})
+            continue
+        if bot.lower() == 'auditor':
+            auditor.append({'title': short(title, 110), 'detail': short(item_text(it), 220)})
+            continue
+        key, rest = split_key(title, it['number'])
+        prs = item_prs(it)
+        last = prs[-1] if prs else None
+        if st == 'needs_you':
+            status, label = 'needs', 'needs you'
+        elif last and last.get('state') == 'open' and last.get('checks') == 'failure':
+            status, label = 'blocked', 'CI red'
+        elif last and last.get('state') == 'merged':
+            status, label = 'waiting', 'merged'
+        elif last and last.get('state') == 'open':
+            status, label = 'waiting', 'PR open'
+        else:
+            status, label = 'waiting', {'in_progress': 'working', 'planned': 'planned'}.get(st, 'waiting')
+        chat = (it.get('chat') or {}).get('title') or bot
+        groups.setdefault(chat, []).append({'key': key, 'title': short(rest, 90), 'status': status,
+                                            'label': label, 'link': link})
+    inflight = [{'epic': clean(k), 'link': '', 'items': v} for k, v in groups.items()]
+    return needs, watches, auditor, inflight, pr_urls
+
+
+# ---------- github ----------
+
+def gh_parts(pr_urls):
+    fields = 'number,title,url,repository,isDraft,updatedAt'
+    mine = sh_json(['gh', 'search', 'prs', '--author', '@me', '--state', 'open', '--json', fields, '--limit', '50'])
+    asked = sh_json(['gh', 'search', 'prs', '--review-requested', '@me', '--state', 'open',
+                     '--json', fields + ',author', '--limit', '30'])
+    needs = [{'kind': 'review', 'title': short('%s #%d: %s' % (p['repository']['name'], p['number'], p['title']), 110),
+              'link': p['url'], 'note': 'Review asked of you by %s' % p.get('author', {}).get('login', '?')}
+             for p in asked]
+    items = [{'key': '%s #%d' % (p['repository']['name'], p['number']), 'title': short(p['title'], 90),
+              'status': 'waiting', 'label': 'draft' if p.get('isDraft') else 'PR open', 'link': p['url']}
+             for p in mine if p['url'] not in pr_urls]
+    return needs, ([{'epic': 'My open PRs', 'link': '', 'items': items}] if items else [])
+
+
+# ---------- merge ----------
+
+def merge(first, second):
+    """Agent items first (they carry the ranking), then live items not already there."""
+    seen, out = set(), []
+    for x in list(first) + list(second):
+        k = x.get('link') or x.get('title')
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append(x)
+    return out
+
+
+def load_judgement(path, day):
+    if not os.path.exists(path):
+        raise BriefError('judgement JSON missing: %s (the morning skill writes it first)' % path)
+    with open(path, encoding='utf-8') as fh:
+        try:
+            j = json.load(fh)
+        except ValueError as e:
+            raise BriefError('judgement JSON is not valid JSON: %s' % e)
+    if not isinstance(j, dict):
+        raise BriefError('judgement JSON must be an object')
+    if j.get('date') != day:
+        raise BriefError('judgement JSON is for %r, not today %s: write a fresh one' % (j.get('date'), day))
+    known = {'date', 'focus', 'needsYou', 'headsUp', 'opportunities', 'news', 'auditor',
+             'followUps', 'watches', 'inFlight'}
+    extra = set(j) - known
+    if extra:
+        raise BriefError('judgement JSON has unknown keys: %s' % ', '.join(sorted(extra)))
+    for k in known - {'date'}:
+        if not isinstance(j.get(k, []), list):
+            raise BriefError('judgement.%s must be a list' % k)
+    return j
+
+
+def main():
+    ap = argparse.ArgumentParser(description='Rebuild brief/data/data.json')
+    ap.add_argument('--judgement', default=JUDGEMENT)
+    ap.add_argument('--date', default=datetime.date.today().isoformat())
+    ap.add_argument('--out', default=DATA, help='write here instead (dry run)')
+    a = ap.parse_args()
+    day = a.date
+    today = datetime.date.fromisoformat(day)
+
+    j = load_judgement(a.judgement, day)
+    o_needs, o_watch, o_aud, o_infl, pr_urls = orca_parts(orca_items())
+    g_needs, g_infl = gh_parts(pr_urls)
+
+    infl_keys = {i['key'] for e in o_infl + g_infl for i in e['items']}
+    j_infl = []
+    for e in j.get('inFlight', []):
+        items = [i for i in e.get('items', []) if i.get('key') not in infl_keys]
+        if items:
+            j_infl.append(dict(e, items=items))
+
+    data = {
+        'updatedAt': now_iso(),
+        'date': day,
+        'today': {
+            'focus': j.get('focus', []),
+            'needsYou': merge(j.get('needsYou', []), o_needs + g_needs),
+            'inFlight': o_infl + g_infl + j_infl,
+            'headsUp': j.get('headsUp', []),
+            'followUps': merge(j.get('followUps', []), followups(today)),
+            'watches': merge(j.get('watches', []), o_watch),
+        },
+        'growth': {'pillars': pillars(today), 'opportunities': j.get('opportunities', [])},
+        'ai': {'news': j.get('news', []), 'auditor': merge(j.get('auditor', []), o_aud)},
+        'journal': {'days': journal_days()},
+    }
+    write_data(data, a.out)
+    t = data['today']
+    print('brief: data.json updated %s: %d focus, %d needs you, %d in flight, %d follow-ups, %d journal days'
+          % (data['updatedAt'], len(t['focus']), len(t['needsYou']),
+             sum(len(e['items']) for e in t['inFlight']), len(t['followUps']), len(data['journal']['days'])))
+
+
+if __name__ == '__main__':
+    run_main(main)

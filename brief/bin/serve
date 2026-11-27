@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Serve brief/ on port 8787. Used by the systemd user units.
+
+Usage:
+  serve 127.0.0.1 [PORT]   loopback only (unit morning-brief)
+  serve lan [PORT]         home LAN (unit morning-brief-lan)
+
+lan mode: every 30 s look for an IPv4 this laptop holds inside 192.168.68.0/24.
+None: do not listen, keep looking, log nothing. Found: bind to exactly that
+address. When it goes away or changes: stop listening and look again, so the
+bind is never stale. Never 0.0.0.0, never any other subnet, no IP_FREEBIND.
+"""
+import functools
+import http.server
+import ipaddress
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+
+sys.dont_write_bytecode = True
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+LAN = ipaddress.ip_network('192.168.68.0/24')
+CHECK_EVERY = 30
+
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self):
+        if self.path.split('?')[0].endswith('.json'):
+            self.send_header('Cache-Control', 'no-store')
+        super().end_headers()
+
+    def log_request(self, code='-', size='-'):  # quiet: no access log, errors still logged
+        pass
+
+
+class Server(http.server.ThreadingHTTPServer):
+    daemon_threads = True
+
+
+def log(msg):
+    print('serve: ' + msg, file=sys.stderr, flush=True)
+
+
+def local_ipv4():
+    """IPv4 addresses this machine holds now, from `ip -j -4 addr`."""
+    try:
+        out = subprocess.run(['ip', '-j', '-4', 'addr'], capture_output=True, text=True, timeout=10).stdout
+        return [a['local'] for i in json.loads(out) for a in i.get('addr_info', []) if a.get('local')]
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return []
+
+
+def pick_lan(addrs):
+    """First (lowest) address inside 192.168.68.0/24, or None."""
+    ok = []
+    for a in addrs:
+        try:
+            ip = ipaddress.ip_address(a)
+        except ValueError:
+            continue
+        if ip.version == 4 and ip in LAN and ip != LAN.network_address and ip != LAN.broadcast_address:
+            ok.append(ip)
+    return str(min(ok)) if ok else None
+
+
+def make_server(host, port):
+    return Server((host, port), functools.partial(Handler, directory=ROOT))
+
+
+def serve_lan(port):
+    httpd, bound, failed = None, None, None
+    while True:
+        want = pick_lan(local_ipv4())
+        if httpd and want != bound:
+            httpd.shutdown()
+            httpd.server_close()
+            log('stopped on %s:%d (address %s)' % (bound, port, 'changed to ' + want if want else 'gone'))
+            httpd, bound = None, None
+        if want and not httpd:
+            try:
+                httpd = make_server(want, port)
+                threading.Thread(target=httpd.serve_forever, daemon=True).start()
+                bound, failed = want, None
+                log('listening on %s:%d' % (bound, port))
+            except OSError as e:
+                httpd = None
+                if failed != want:  # log a bind error once per address
+                    log('bind %s:%d failed: %s, retrying' % (want, port, e))
+                    failed = want
+        time.sleep(CHECK_EVERY)
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] not in ('127.0.0.1', 'lan'):
+        sys.exit('serve: first argument must be 127.0.0.1 or lan')
+    port = int(sys.argv[2]) if len(sys.argv) > 2 else 8787
+    if sys.argv[1] == 'lan':
+        serve_lan(port)
+    else:
+        with make_server('127.0.0.1', port) as httpd:
+            httpd.serve_forever()
+
+
+if __name__ == '__main__':
+    main()
