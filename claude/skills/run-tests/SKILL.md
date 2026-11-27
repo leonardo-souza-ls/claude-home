@@ -1,9 +1,13 @@
 ---
 name: run-tests
-description: The only allowed way to run jest or PHP tests on this machine - capped workers and a hard RAM limit, per repo commands for jest, api PHPUnit and signup-api Pest. Use before running any test, test suite, jest, yarn test, artisan test, pest or phpunit command.
+description: Rule for tests on this machine - no local tests, quality gates, Docker or backyard (CI is the gate); capped per repo commands only when Leonardo asks for a local run. Use before running any test, test suite, quality gate, jest, yarn test, artisan test, pest or phpunit command.
 ---
 
 # Run tests safely
+
+**Rule (Leonardo 2026-11-27, workers ate all the RAM): no local tests, quality gates, Docker or backyard.** CI on the PR is the gate. Verify on the PR preview against staging or on the PR devbox. ls-eng asks for local signoff: skip it, say why in the PR body.
+
+## Only when Leonardo asks for a local run
 
 Default jest uses 19 workers and eats all 30 GB RAM. Never run bare `jest`, `yarn test` or `artisan test`.
 
