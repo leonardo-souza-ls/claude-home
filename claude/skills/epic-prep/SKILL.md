@@ -35,7 +35,7 @@ Run them all, then fix. Jira through the Atlassian plugin (`mcp__plugin_atlassia
 1. **One repo.** Code in 2 repos: split into one ticket per repo (new Story), each with its own AC. Example: customer-platforms + ls-react-common = 2 tickets.
 2. **Component maps to that repo.** Check `${CLAUDE_PLUGIN_DATA:-$HOME/.cache/ls-plugin}/references/component-repo-mapping.md`. Fix the Component, not the mapping file.
 3. **AC inline** in the description, word for word. No "see spike" or "see doc" for AC.
-4. **Guidance comment:** files to touch, approach, traps, test plan, open risks. One comment per child. Read vault `How-I-Work/Repo-Notes/<repo>.md` first: never ask for what it lists as broken (example: `datadog_apm_retention_filter` in system_metrics gets 403 on apply), and copy the matching gotchas into the traps.
+4. **Guidance comment:** files to touch, approach, traps, test plan, open risks. One comment per child. Read vault `How-I-Work/Repo-Notes/<repo>.md` first: never ask for what it lists as broken (example: `datadog_apm_retention_filter` in system_metrics gets 403 on apply), and copy the matching gotchas into the traps. Monitor or alert child: every threshold or baseline number in the guidance shows its exact Datadog query (`env:production`), a window of 14+ days and the daily min and max (rule in `Repo-Notes/system-metrics.md`).
 5. **Dependencies** as one description line per sibling: `Builds on PE-X (its change must merge first).` Remove any `Blocks` link between siblings.
 6. **Not a slice Story.** If it has slice sub-tasks, it runs on its own (`/ls-eng:work <STORY>`): note it in the epic checklist.
 7. **Status Ready for Dev**, fields filled.
