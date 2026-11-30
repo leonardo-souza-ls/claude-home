@@ -25,7 +25,7 @@ Sources (re-read when ls-eng changes): Cookbook Confluence 6391267333 ("Path 2",
 - Children it works: Story, Task or Bug, not Done, Closed or Released, not a spike, no open or merged PR. A Story with slice sub-tasks is skipped (`has slices`).
 - Repo per child: from its Component, via `component-repo-mapping.md`. Several repos or none = a start question.
 - Order: `Blocks` links first, then description dependencies, then rank.
-- A `Blocks` blocker stays open until Done or Closed. PE work lands on Released, so the link never clears and the child waits forever. Never link siblings with `Blocks`.
+- A `Blocks` blocker stays open until Done or Closed. PE work sits in Released until the production check, so the link clears days late and the child waits. Never link siblings with `Blocks`.
 - A description dependency starts the child once the sibling's session ends `done` (PR open, not merged). The child branches from master, so it lacks the sibling's change.
 
 ## Checks, per child

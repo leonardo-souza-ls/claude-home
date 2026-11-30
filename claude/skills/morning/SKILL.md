@@ -32,7 +32,7 @@ Prompt template (fill dates):
 > TOOLING: use the Atlassian plugin (`mcp__plugin_atlassian_atlassian__*` or `mcp__atlassian__*`). Never `mcp__claude_ai_Atlassian__*`: dead v1 SSE endpoint. FALLBACK: brain's REST layer at `~/Projetos/Lawnstarter/brain/scripts/jira/jira_ticket.py`: drive it with small throwaway python helpers in the scratchpad for JQL search and comment reads. Try MCP first; fall back without burning time.
 >
 > Gather:
-> 1. Open assigned tickets: JQL `assignee = currentUser() AND resolution IS EMPTY`. CRITICAL: in the PE workflow, Released and Closed tickets land with resolution=None: check status and EXCLUDE Released/Closed from "in-flight". Report key | type | status | priority | updated | one-line summary.
+> 1. Open assigned tickets: JQL `assignee = currentUser() AND resolution IS EMPTY`. CRITICAL: in the PE workflow, Released tickets have resolution=None: EXCLUDE Released from "in-flight" and list them apart as "needs production check, then 271 Done". Report key | type | status | priority | updated | one-line summary.
 > 2. Current sprint issues assigned to him.
 > 3. Comments/mentions in last {N} days directed at him without his reply (check his in-flight tickets' comments; JQL `comment ~ "leonardo.souza" AND updated >= -5d`).
 > 4. Tickets gated by open "Bug/Story Test Strategy" subtasks (subtask status New/In Progress blocks all forward transitions on the parent). Note assignee: only flag if it's his to fill.

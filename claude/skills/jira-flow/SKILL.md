@@ -1,6 +1,6 @@
 ---
 name: jira-flow
-description: How to move a PE Jira ticket through the board - the Test Strategy subtask gate, the Bug and Story ladder from In Review to Released, the Task ladder to Done, and why Closed means cancelled on Bugs and Stories. Use when moving, walking or transitioning a PE ticket, when a ticket looks stuck in In Review, or after a train merged.
+description: How to move a PE Jira ticket through the board - the Test Strategy subtask gate, the Bug and Story ladder from In Review to Released then Done, the Task ladder to Done, and why Closed means cancelled on Bugs and Stories. Use when moving, walking or transitioning a PE ticket, when a ticket looks stuck in In Review, or after a train merged.
 ---
 
 # Jira board flow (PE project)
@@ -19,11 +19,13 @@ python3 scripts/jira/jira_ticket.py ts-subtask --parent PE-XXXXX --walk done
 # 3. then walk the parent
 python3 scripts/jira/jira_ticket.py walk --issue PE-XXXXX \
   --path "Ready For QA,In QA,Ready for Staging,In Staging,Ready for Release,Released"
+# 4. after the production check passes: Released -> Done (271). Never 101 Closed.
+python3 scripts/jira/jira_ticket.py walk --issue PE-XXXXX --path "Done"
 ```
 
 Shortcut on a Bug: `In Progress` offers `Ready for Release` (id 3) directly, with the subtask still open. But `Ready for Release → Released` (id 251) only appears once the subtask is closed, so close it before walking to Released.
 
-Bug ladder from `In Review`: `Ready for QA → In QA → Ready for Staging → In Staging → Ready for Release → Released`. The landing state for shipped work is **`Released`**, with `resolution=None` — that's normal for this workflow, not a gap. The subtask's own `Close` (id 341) is a real completion transition, distinct from the cancel `Closed` (id 101).
+Bug ladder from `In Review`: `Ready for QA → In QA → Ready for Staging → In Staging → Ready for Release → Released`. `Released` is NOT the last stop. After the production check, move Released to Done: transition 271 `Done` (no fields) lands status `Closed` with resolution Done. Board column Done = status Closed. Brain Bot 'cards over 24h' report lists cards left in Released. The subtask's own `Close` (id 341) is a real completion transition, distinct from the cancel `Closed` (id 101).
 
 ## Task ladder
 
@@ -33,6 +35,8 @@ Inspect available transitions rather than guessing a path:
 ```bash
 python3 scripts/jira/jira_ticket.py transitions --issue PE-XXXXX
 ```
+
+Epic: once every child is closed (children 271 Done first, closing the epic does not move them), 161 `Released` appears; from Released, 41 `Done`.
 
 Only move a ticket to `Released` once the train actually merged — verify in `#pe-releases-notify`, not from the feature PR merge.
 
