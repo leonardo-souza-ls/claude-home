@@ -25,8 +25,9 @@ Squash a PR whose title carries `env:staging` (or another tag): pass `--subject 
 |---|---|
 | `signup-api` | **merge commit** — `--squash` is disabled and errors out |
 | `brain` | **squash** — the only method enabled |
-| `customer-platforms` | squash (last 12 master commits, 2026-11-26) |
+| `customer-platforms` | squash (last 12 master commits, 2026-11-26). Pass `--subject "fix: <title> PE-XXXXX (#N)"` (or `feat:`): without a conventional type semantic-release cuts no `web-x.y.z` tag. Deploys still run through the train PR (master to `deployed`) |
 | `sales-platform` | squash by convention |
+| `messaging-api.lawnstarter.com` | **merge commit** (squash disabled). Train to `deployed` auto-merges in about 5 min: add `deploy-hold` at once if a staging check must come first |
 | `api.lawnstarter.com`, `properties-api` | mixed history — check per PR |
 
 `--force` on a push: never. `--force-with-lease` only, and if it's rejected, stop and investigate.
