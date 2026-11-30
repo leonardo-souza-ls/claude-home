@@ -10,6 +10,7 @@ Test Strategy subtask scenario table row by row. Output: a Jira comment (Markdow
 attachments: numbered screenshots, raw header files, `<KEY>-staging-verification.md`, optional GIF.
 
 Rules that never bend:
+- Order: PR devbox first (pre-merge), staging after merge. Never a local backyard, Docker or test run.
 - Evidence-based only. Never write "works" for a step you did not run this session.
 - Say plainly what could NOT be tested and why. A finding that the fix cannot fire is a result, not a failure of the QA.
 - Never change ticket status unless asked. Never press QA/Observability buttons in Slack.
@@ -25,7 +26,7 @@ Rules that never bend:
 2. Test Strategy subtask key: `python3 scripts/jira/jira_ticket.py ts-subtask --parent <KEY> --dry-run` prints `ts_subtask`. Read it with `read_jira_issue`. In `test-strategy` mode every scenario row becomes one evidence item.
 3. Fix PR (from ticket links or the given URL): `gh pr view <n> --repo lawnstarter/<repo> --json title,body,state,mergedAt,mergeCommit,files`. Extract **What changed**, **How to test**, **Behavioral Spec** scenarios. Each How-to-test step and each scenario becomes a checklist row.
 4. Train: `gh pr list --repo lawnstarter/<repo> --state open --base deployed --json number,title,mergeStateStatus`. Note it in the report. Do not merge it. Every train auto-merges 3 to 15 min after it opens (api, signup-api, sales-platform, admin, customer-platforms), so staging QA before production is a race. Put `deploy-hold` on the train PR right after merge and remove it on pass (skill `ship-pr`, "Check staging before production"). On api, `staging-check` on the merged PR holds only the staging queue, not the train. `staging-hold` on an open PR gives a session without merging (2 h max).
-5. If PR not merged to master yet: stop. Staging only shows master. Offer PR preview URL testing instead (Cloudflare Pages preview comment on the PR).
+5. If PR not merged to master yet: stop. Staging only shows master. Test on the PR devbox first (skill `ls-eng:devbox`; frontends: `env:devbox` in the PR title). PR preview against staging only when the repo has no devbox (see its vault Repo-Notes) or the devbox cannot run the scenario.
 
 ## Step 2. Locate staging and the deploy
 
