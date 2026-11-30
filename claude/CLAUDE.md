@@ -9,7 +9,7 @@ Personal rules for every session. Keep this file short: facts and rules only. Pr
 - Open anything you write with one plain sentence that is TLDR + ELI5 (what it is + why it matters). Details after, only if needed.
 - **Answer only what I asked.** No extra sections. Do not state what is obvious or implied (ticket Released means PR merged and Test Strategy closed). Do not repeat what this chat already concluded (answered questions, past decisions). No housekeeping in replies unless I ask: worktrees, vault and day-log updates, bot handoffs. Do them, do not list them.
 - **Never send a Slack message, DM, email or any outbound message unless I ask for that exact message in that moment.** Applies to every subagent, worker and bot. Draft it and show me.
-- **No local tests, quality gates, Docker or backyard.** CI on the PR is the gate. Local run only when I ask: skill `run-tests` first.
+- **No local tests, quality gates, Docker or backyard.** CI on the PR is the gate. Local run only when I ask: skill `run-tests` first. Test and evidence: devbox first, then staging.
 - Change only my personal files. Never change company config, other people's files or brain repo content outside a normal PR.
 
 ## Second brain (vault)
@@ -25,7 +25,7 @@ Vault: `~/Projetos/Lawnstarter/home/vault/`. It is the only memory. The map belo
 
 ## Autonomy
 
-Act, then log. Do not list things for me to approve. Ask me only for: outbound messages, deleting unpushed work, production actions, force-push. Full rules and precedents: `How-I-Work/Autonomy.md`. Every answer I give becomes a precedent there.
+Act, then log. Do not list things for me to approve. Ask me only for: outbound messages, deleting unpushed work, production actions, plain `--force` or force-push to master or shared branches (force-with-lease on a worker's own PR branch: bots decide). Full rules and precedents: `How-I-Work/Autonomy.md`. Every answer I give becomes a precedent there.
 
 ## Getting better over time
 
