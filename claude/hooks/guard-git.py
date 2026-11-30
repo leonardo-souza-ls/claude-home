@@ -25,6 +25,9 @@ for part in re.split(r"&&|\|\||;|\n", cmd):
     if re.search(r"\bgh\s+pr\s+merge\b", part) and re.search(r"\s--rebase\b|\s-r\b", part):
         print("Blocked: never use 'Rebase and merge'. Pick --merge or --squash from the repo's history (skill: ship-pr).", file=sys.stderr)
         sys.exit(2)
+    if re.search(r"\b(git|gh)\b", part) and re.search(r"https?://[^/\s@'\"]+@", part):
+        print("Blocked: credential inside a git URL. Clone with 'gh repo clone <owner>/<repo>' and use plain https remotes; gh supplies the login.", file=sys.stderr)
+        sys.exit(2)
     if re.search(r"\bgit\s+push\b", part) and re.search(r"\s(--force|-f)(\s|$)", part):
         print("Blocked: never 'git push --force'. Use --force-with-lease; if rejected, stop and investigate.", file=sys.stderr)
         sys.exit(2)
