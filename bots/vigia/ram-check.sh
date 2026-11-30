@@ -17,7 +17,10 @@ awk '/^some/{split($3,a,"="); if(a[2]+0>60) exit 0; exit 1}' /proc/pressure/cpu 
 # forbidden processes: pid list now
 now=$(
   { docker ps -q 2>/dev/null | sed 's/^/c:/'
-    pgrep -f -i 'jest|stryker|phpstan|phpunit|paratest|vendor/bin/pest|artisan test|run_gate|quality-gate' 2>/dev/null | sed 's/^/p:/'
+    # shells and agent CLIs only carry these words in their arguments (a prompt, a grep); they are not the tool itself
+    for p in $(pgrep -f -i 'jest|stryker|phpstan|phpunit|paratest|vendor/bin/pest|artisan test|run_gate|quality-gate' 2>/dev/null); do
+      case "$(cat /proc/$p/comm 2>/dev/null)" in bash|sh|dash|zsh|pgrep|grep|rg|orca|claude|codex|git|gh|cat|sed|awk|python3|"") ;; *) echo "p:$p";; esac
+    done
   } | sort -u)
 seen=$(cat "$D/.ram-seen-pids" 2>/dev/null)
 echo "$now" > "$D/.ram-seen-pids"
