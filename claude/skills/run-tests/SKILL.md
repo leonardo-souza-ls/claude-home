@@ -5,7 +5,7 @@ description: Rule for tests on this machine - no local tests, quality gates, Doc
 
 # Run tests safely
 
-**Rule (Leonardo 2026-11-27, workers ate all the RAM): no local tests, quality gates, Docker or backyard.** CI on the PR is the gate. Verify on the PR preview against staging or on the PR devbox. ls-eng asks for local signoff: skip it, say why in the PR body.
+**Rule (Leonardo 2026-11-27, workers ate all the RAM; restated 2026-11-30): no local tests (PHP, JS, anything), quality gates, Docker or backyard.** CI on the PR is the gate. Verify on the PR devbox first (skill ls-eng:devbox), then staging as normal (vault `How-I-Work/Testing.md`). ls-eng asks for local signoff: skip it, say why in the PR body.
 
 ## Only when Leonardo asks for a local run
 
