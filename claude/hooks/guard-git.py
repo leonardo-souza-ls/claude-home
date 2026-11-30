@@ -1,11 +1,25 @@
 #!/usr/bin/env python3
 """PreToolUse(Bash) guard: block merge and push forms that are never allowed."""
-import json, re, sys
+import glob, json, os, re, subprocess, sys
 
 try:
-    cmd = json.load(sys.stdin).get("tool_input", {}).get("command", "")
+    data = json.load(sys.stdin)
+    cmd = data.get("tool_input", {}).get("command", "")
+    cwd = data.get("cwd") or os.getcwd()
 except Exception:
     sys.exit(0)
+
+
+def long_headers(path):
+    """Commit headers over 72 chars on this branch, only in repos that use commitlint (CI lints every PR commit)."""
+    try:
+        top = subprocess.run(["git", "-C", path, "rev-parse", "--show-toplevel"], capture_output=True, text=True, timeout=5).stdout.strip()
+        if not top or not glob.glob(os.path.join(top, "commitlint.config.*")) + glob.glob(os.path.join(top, ".commitlintrc*")):
+            return []
+        out = subprocess.run(["git", "-C", top, "log", "--format=%h %s", "origin/master..HEAD"], capture_output=True, text=True, timeout=5).stdout
+        return [l for l in out.splitlines() if len(l.split(" ", 1)[-1]) > 72]
+    except Exception:
+        return []
 
 for part in re.split(r"&&|\|\||;|\n", cmd):
     if re.search(r"\bgh\s+pr\s+merge\b", part) and re.search(r"\s--rebase\b|\s-r\b", part):
@@ -14,4 +28,9 @@ for part in re.split(r"&&|\|\||;|\n", cmd):
     if re.search(r"\bgit\s+push\b", part) and re.search(r"\s(--force|-f)(\s|$)", part):
         print("Blocked: never 'git push --force'. Use --force-with-lease; if rejected, stop and investigate.", file=sys.stderr)
         sys.exit(2)
+    if re.search(r"\bgit\s+push\b", part):
+        bad = long_headers(cwd)
+        if bad:
+            print("Blocked: commit header over 72 chars, CI commitlint will fail. Reword before push:\n" + "\n".join(bad), file=sys.stderr)
+            sys.exit(2)
 sys.exit(0)
