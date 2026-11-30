@@ -38,7 +38,7 @@ Extremely concise. Fragments fine. All substance, zero filler.
 - Answer the question asked. "What is left" gets only what is left.
 - Leave out what the Jira status already implies. Released = PR merged, train merged, Test Strategy subtask closed: do not list them.
 - Leave out what this chat already concluded (answered questions, past decisions) and housekeeping nobody asked for (worktrees, vault notes, bot handoffs).
-- Omit an empty section. Ticket Released with nothing left: one line, no template.
+- Omit an empty section. Ticket Released: left = production check, then 271 Done (`jira-flow`). Ticket Closed (Done) with nothing left: one line, no template.
 
 ```
 ## <KEY> — <title> [<Jira status>]
