@@ -19,16 +19,18 @@ Rules of the run: vault `How-I-Work/Orchestration.md` (worker spec template, bot
 
 Resolve the user with `mcp__plugin_atlassian_atlassian__atlassianUserInfo` (Atlassian plugin; the claude.ai connector is dead). Never hard-code a board, user or team.
 
-Resume: a plan file exists for this board (step 3 path)? Read it and start at the first row not Done. Do not redo earlier steps.
+Resume: a plan file exists for this board (step 3 path)? Read it and start at the first row not Done. `Waiting` rows: skip until their date or blocking ticket passed. Do not redo earlier steps.
 
 ## 0. Preflight
 
-Skill `preflight`. Ask for the AWS MFA code now, in the one list, not mid-run.
+Skill `preflight`. Run goes past plan (`STOP_AFTER=ship`): ask for the AWS MFA code now, in the one list, not mid-run. `triage` or `plan`: no MFA ask, nothing there needs a devbox.
 
 ## 1. Pull and filter
 
-Read every ticket in the lanes, closed ones the board still shows included. Drop:
-- tickets of an epic on hold;
+Lanes are board swimlanes: ordered JQL, first match wins. The team note (`Teams/<team>.md`) holds the lane rules; use them. Not there: the Atlassian MCP board config does not return swimlanes, so read `/rest/greenhopper/1.0/rapidviewconfig/editmodel.json?rapidViewId=<board>` in the logged-in Chrome, then have Escriba save the rules to the team note. One lane's JQL = board filter AND board sub-query AND lane query AND NOT each earlier lane.
+
+Read the tickets with a view that returns parent and components (the compact view drops both). Skip sub-tasks (they ride with the parent) and tickets already Closed or Released. Drop:
+- tickets of an epic on hold (parent epic status = On Hold);
 - tickets we cannot work (no access, other team's system, blocked by a date or data we do not have);
 - tickets assigned to someone other than the current user. Unassigned and assigned-to-me stay.
 
@@ -36,21 +38,21 @@ Dropped tickets never appear again: not in the plan, status, reports or messages
 
 ## 2. Triage (read only)
 
-Group tickets by component. One worker per group on brain main, at most 2 at a time. No code, no Jira writes in the worker. One verdict per ticket:
+Group tickets by repo (Component field, else a guess from the summary). A wrong group is fine: the worker reports the true repo. One worker per group on brain main, at most 2 at a time. More groups than slots: Maestro keeps the queued specs on its item. No code, no Jira writes in the worker. One verdict per ticket:
 
 | Verdict | When | Then |
 |---|---|---|
 | Done now | Already shipped; bug no longer happens (a number and a date from Datadog, Sentry, production data or master code); no longer makes sense; covered by another ticket or PR | One Jira worker on brain main attaches the evidence and moves these tickets to Done per skill `jira-flow`. Maestro only checks the result. No code |
 | Work | Real change needed | Size (points), confidence, repo, files |
-| Out | Fits a step 1 drop rule after a closer look | Drop it as in step 1 |
+| Out | Fits a step 1 drop rule after a closer look | Drop it as in step 1. It can start on a known date or after another ticket: plan row with Status `Waiting` and that date or key, so the next run skips triage for it. Still not shown to Leonardo |
 
-Each worker writes one short report file per ticket into the run folder and reports the verdict table only. Overlaps (two tickets, one fix; a ticket fixed by an open PR) are "Done now" or merged into one Work row.
+Each worker runs `mkdir -p` on the run folder (step 3 path), writes one short `<KEY>.md` per ticket of its own group there and touches no other file. Each file has a line "Stale in the ticket" (wrong file names, counts, flag state against master and production), fixed at plan time. The worker reports the verdict table plus at most 10 lines; this replaces the 15-line bound of the spec template. Overlaps (two tickets, one fix; a ticket fixed by an open PR) are "Done now" or merged into one Work row.
 
 `STOP_AFTER=triage`: send the verdict table, stop.
 
 ## 3. Plan file
 
-Path: `~/Projetos/Lawnstarter/home/work/ship-roadmap/<board>-<YYYY-MM-DD>/plan.md`, plus `<KEY>.md` per ticket (triage report, then worker reports appended). Maestro writes it through a worker or Escriba (Maestro writes no files). It is the only state of the run.
+Path: `~/Projetos/Lawnstarter/home/work/ship-roadmap/<board>-<YYYY-MM-DD>/plan.md`, plus `<KEY>.md` per ticket (triage report, then worker reports appended). Triage workers create the folder. Maestro writes `plan.md` through a worker or Escriba (Maestro writes no files). It is the only state of the run.
 
 One row per Work ticket. Every column is filled before any code starts:
 
@@ -64,7 +66,7 @@ One row per Work ticket. Every column is filled before any code starts:
 | Release path | Per repo, from skill `ship-pr`: train, Staging queue, library release, merge method, and the commit type that cuts a version (`fix:`/`feat:`; `chore:` cuts none). Note repo traps from `Repo-Notes/<repo>.md` (web build memory, `require-store-release-ack`) |
 | QA | Runbook on the PR devbox (`Testing.md`). Mark `web-guided` (slow, about 200k tokens), `mobile-not-run`, `sql-blocked` (pick seeded scenarios instead) |
 | Signal | The one production signal that means Done (`Autonomy.md` Done bar). Rare failure: "clean watch + staging evidence" |
-| Status | Triage, Planned, PR, Merged, Staging, Released, Done, Owner |
+| Status | Triage, Waiting, Planned, PR, Merged, Staging, Released, Done, Owner |
 
 Waves: wave 1 = rows with no open "Builds on". Max 2 code workers at a time.
 
@@ -124,7 +126,7 @@ The only human items. Each line: key, what, exact command or link.
 
 ## Context
 
-- Maestro keeps only worker summaries (15 lines max) and the plan file. No file dumps.
+- Maestro keeps only worker summaries (15 lines max; triage: table plus 10 lines) and the plan file. No file dumps.
 - Each ticket runs in its own worker chat. Worker sessions stay under about 100k tokens; resume with `/ls-eng:work <KEY>`.
 - Maestro chat near its limit: hand off to a new chat that reads the plan file (skill `handoff`). Never one chat for the whole board.
 
