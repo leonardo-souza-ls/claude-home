@@ -9,11 +9,13 @@ Input: a PE key (`PE-82783`), a PR URL, or both. Optional flag `test-strategy` =
 Test Strategy subtask scenario table row by row. Output: a Jira comment (Markdown to ADF) plus
 attachments: numbered screenshots, raw header files, `<KEY>-staging-verification.md`, optional GIF.
 
+**Runbook first.** For a normal ticket or Epic QA (app screens, API calls), use the team runbook: skills `ls-eng:runbook-create` then `ls-eng:runbook-execute`, with the answers in vault `How-I-Work/Testing.md` ("QA runbook"). It writes the cases, runs them, attaches the evidence and moves Jira. Use the steps below only for what it does not cover: edge and infra checks (headers, cache, Cloudflare, bundle content), before/after proof against the old build, third-party consoles, Sentry or Datadog links, or a case the runbook left BLOCKED. Steps 1.4, 1.5 and 2 (train, merge state, deploy) apply to both paths.
+
 Rules that never bend:
 - Order: PR devbox first (pre-merge), staging after merge. Never a local backyard, Docker or test run.
 - Evidence-based only. Never write "works" for a step you did not run this session.
 - Say plainly what could NOT be tested and why. A finding that the fix cannot fire is a result, not a failure of the QA.
-- Never change ticket status unless asked. Never press QA/Observability buttons in Slack.
+- Never change ticket status by hand unless asked (the runbook path moves it to In QA itself). Never press QA/Observability buttons in Slack.
 - Never use Atlassian MCP `add_jira_comment` for the report. It posts markup as raw text. Use the brain CLI (step 8).
 - Staging logins: `~/.claude/CLAUDE.md` has them. Never ask.
 - Needs a logged-in third-party console (Cloudflare, Datadog, Sentry, GitHub, Flagsmith, Metabase) that no MCP covers, or where the MCP falls short? Use the Chrome MCP. Leonardo's Chrome is already signed in with his Google account. Read only: screenshot the evidence, never log out or change settings there.
@@ -63,7 +65,7 @@ For every How-to-test step, Behavioral Spec scenario, and Test Strategy row. Nev
 | Third-party consoles: Cloudflare dashboard (Pages deployments, worker logs), Datadog UI, Sentry UI, GitHub Actions logs, Flagsmith, Metabase | Chrome MCP (`mcp__claude-in-chrome__*`), already logged in as Leonardo. Load tools in ONE `ToolSearch` call, `tabs_context_mcp` first, open a new tab, `computer` screenshot, `get_page_text` for values. Save the console URL in the report |
 | Multi-step flows worth showing | Chrome `gif_creator` or Firefox screenshot series |
 | Bundle really contains the fix | curl the entry bundle, grep for a marker string from the PR (storage key, tag value, function name) |
-| Backend (api, signup-api) | GraphQL/REST curl against `dev-api` / `dev-signup-api`; scenarios from `docs/references/qa-runbook-*.md` in brain |
+| Backend (api, signup-api) | Runbook path, api lane (`--throwaway`). By hand: GraphQL/REST curl against `dev-api` / `dev-signup-api` |
 | Errors / events | `mcp__sentry__search_events` with `environment:staging`; Datadog MCP logs/RUM for staging; save the Sentry/Datadog link in the report |
 
 Every screenshot: numbered, descriptive filename, taken after the state settled (`await` 3-6 s in `evaluate_script`). Read each screenshot back once to confirm it shows what the name says.

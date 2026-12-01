@@ -23,6 +23,8 @@ python3 scripts/jira/jira_ticket.py walk --issue PE-XXXXX \
 python3 scripts/jira/jira_ticket.py walk --issue PE-XXXXX --path "Done"
 ```
 
+QA runbook (`ls-eng:runbook-create`, `ls-eng:runbook-execute`) does steps 2 and part of 3 itself: create closes the Test Strategy subtask with a comment, execute walks the parent to `In QA`. It never moves a ticket backwards or past `In QA`. After a passed run, walk on from `Ready for Staging`.
+
 Shortcut on a Bug: `In Progress` offers `Ready for Release` (id 3) directly, with the subtask still open. But `Ready for Release → Released` (id 251) only appears once the subtask is closed, so close it before walking to Released.
 
 Bug ladder from `In Review`: `Ready for QA → In QA → Ready for Staging → In Staging → Ready for Release → Released`. `Released` is NOT the last stop. After the production check, move Released to Done. Bar: one real production signal that fits the fix, or for a rare failure a clean production watch plus full staging evidence (vault `How-I-Work/Autonomy.md`). Never hold Released for a rare event: transition 271 `Done` (no fields) lands status `Closed` with resolution Done. Board column Done = status Closed. Brain Bot 'cards over 24h' report lists cards left in Released. The subtask's own `Close` (id 341) is a real completion transition, distinct from the cancel `Closed` (id 101).
