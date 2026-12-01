@@ -16,6 +16,8 @@ Rules of the run: vault `How-I-Work/Orchestration.md` (worker spec template, bot
 | Board | Board of the user running the skill. Leonardo: Lavender, PE board 72 |
 | Lanes | That board's work lanes. Leonardo: Interrupt + Roadmap |
 | STOP_AFTER | `ship`. Also `triage` (stop after step 2) or `plan` (stop after step 3) |
+| ONLY | All Work tickets. `ONLY=<keys>`: just these go past the plan |
+| MAX | No cap. `MAX=<n>`: the n smallest wave 1 tickets go past the plan. First full run of a board: `MAX=3` as proof |
 
 Resolve the user with `mcp__plugin_atlassian_atlassian__atlassianUserInfo` (Atlassian plugin; the claude.ai connector is dead). Never hard-code a board, user or team.
 
@@ -48,11 +50,11 @@ Group tickets by repo (Component field, else a guess from the summary). A wrong 
 
 Each worker runs `mkdir -p` on the run folder (step 3 path), writes one short `<KEY>.md` per ticket of its own group there and touches no other file. Each file has a line "Stale in the ticket" (wrong file names, counts, flag state against master and production), fixed at plan time. The worker reports the verdict table plus at most 10 lines; this replaces the 15-line bound of the spec template. Overlaps (two tickets, one fix; a ticket fixed by an open PR) are "Done now" or merged into one Work row.
 
-`STOP_AFTER=triage`: send the verdict table, stop.
+`STOP_AFTER=triage`: send the verdict table, stop. Nothing is moved in Jira: "Done now" moves happen only when the run goes past triage.
 
 ## 3. Plan file
 
-Path: `~/Projetos/Lawnstarter/home/work/ship-roadmap/<board>-<YYYY-MM-DD>/plan.md`, plus `<KEY>.md` per ticket (triage report, then worker reports appended). Triage workers create the folder. Maestro writes `plan.md` through a worker or Escriba (Maestro writes no files). It is the only state of the run.
+Path: `~/Projetos/Lawnstarter/home/work/ship-roadmap/<board>-<YYYY-MM-DD>/plan.md`, plus `<KEY>.md` per ticket (triage report, then worker reports appended). Triage workers create the folder. One plan worker on brain main writes `plan.md`, sets the Jira gates and fills the Test Strategy for every row. After that, each stage worker of step 4 sets the Status cell of its own row as its last act and touches no other row. Maestro writes no files. `plan.md` is the only state of the run.
 
 One row per Work ticket. Every column is filled before any code starts:
 
@@ -74,16 +76,23 @@ Waves: wave 1 = rows with no open "Builds on". Max 2 code workers at a time.
 
 ## 4. Run in waves
 
-One worker per ticket, each in its own worktree and chat (`Orchestration.md` "Where chats and workers start"), spec from the worker spec template. The worker owns the ticket until Done or Owner:
+One ticket = four stages, each a fresh worker in the ticket's worktree (`Orchestration.md` "Where chats and workers start"), spec from the worker spec template. Each reads `<KEY>.md` first, appends its report to it, sets its plan row Status, reports and ends. A worker never sits in a wait: it ends, Maestro creates the wake.
 
-1. `/ls-eng:work <KEY>` to a ready PR (not draft): committed, pushed, CI green, review threads resolved. A worker never reports "done" with uncommitted work or a draft PR.
-2. QA: `ls-eng:runbook-create` then `ls-eng:runbook-execute` on the PR devbox, fixed answers from `Testing.md`. Evidence files on the ticket. Gaps: skill `staging-qa`.
-3. Merge to master: skill `ship-pr` (merge method, queue, staging free). Bots merge under the merge precedent.
-4. Train: `deploy-hold` right after merge, staging check (runbook with `Use Staging`), Juiz yes, remove hold. Bots add or remove `deploy-fix` when the release gate needs it.
-5. Jira to Released (`jira-flow`) once the train merged.
-6. Production signal from the plan row. Fits the Done bar: Done (`jira-flow`). Done comment names the signal with a number and date.
+| Stage | Worker does | Ends when | Wake for the next stage |
+|---|---|---|---|
+| A. Build | `/ls-eng:work <KEY>` to a ready PR (not draft): committed, pushed, CI green, review threads resolved. Never "done" with uncommitted work or a draft PR | PR ready | Worker report |
+| B. QA | `ls-eng:runbook-create` then `ls-eng:runbook-execute` on the PR devbox, fixed answers from `Testing.md`. Evidence files on the ticket. Gaps: skill `staging-qa` | Evidence attached | Worker report |
+| C. Merge and train | Skill `ship-pr`: merge to master (merge precedent), `deploy-hold` on the train right after, staging check (runbook with `Use Staging`), Juiz yes, remove hold. `deploy-fix` label when the release gate needs it | Hold removed | PR wait on the train PR |
+| D. Signal | Jira to Released once the train merged (`jira-flow`). Read the production signal of the plan row. Fits the Done bar: Done, comment names the signal with a number and date. Not yet: report "check again at <time>" | Done, or a re-check time | Timed wait |
 
-Maestro updates the plan Status column at each step and calls the bots per the `Orchestration.md` table. Next wave starts when its "Builds on" rows merged.
+Wakes, made by Maestro from the run chat and named on its item, so results land in that chat:
+- PR or train: `orca automations watch-pr <owner/repo#n>`. Repo the Orca GitHub app does not reach (`Orchestration.md` machine notes, today api.lawnstarter.com): a `--once --by <time>` automation, then Maestro reads the PR with `gh`.
+- Production signal or a train that merges later: `orca automations create --once --by <time>`.
+- Vigia watches (`Orchestration.md` bot table): the ask says "report to this chat", with the run chat id, not Home Chat.
+
+Days: the run takes several days. When wave 1 starts, Maestro creates one daily automation in the run chat ("resume ship-roadmap from <plan path>"), removed at step 8. Each day starts with step 0 (MFA once), then the first row not Done.
+
+Next wave starts when its "Builds on" rows merged.
 
 Release path stuck (check before merge, not after):
 - Train on `deploy-hold` set by someone else, or a red train check: not ours to clear. Ticket waits, Owner list.
@@ -95,11 +104,17 @@ Release path stuck (check before merge, not after):
 
 - Maestro and Juiz decide: copy (placeholder copy too), size, scope, splits, Won't Do. Never wait on product for copy.
 - A problem found mid-run is fixed in the same ticket and PR.
-- New ticket only for a different repo or a real risk (security, data). Minimum follow-ups and quick wins. Batch Jira create still follows the `Autonomy.md` precedent: one list to Leonardo at the end.
+- New ticket only for a different repo or a real risk (security, data). Juiz decides, the bot creates it, the final report names it under Decisions. Minimum follow-ups and quick wins (`Autonomy.md` "Roadmap or board runs"). More than 3 new tickets at once is a batch: `Autonomy.md` batch precedent.
 
 ## 6. Flags in Production
 
-Bot opens the Flagsmith change request (`Autonomy.md` Flagsmith precedent). Batch all requests of a wave into one list for Leonardo: flag, environment, CR link. He only clicks approve with the other account.
+Bot opens the Flagsmith change request (`Autonomy.md` Flagsmith precedent; projects, accounts and the two approve steps: `Tools.md`). A worker does it through the Chrome MCP in Leonardo's signed-in session:
+1. Open the project, environment Production, the flag. Confirm it is the flag of the plan row and it is off.
+2. Turn it on. Flagsmith asks for a change request, it does not save. Title `<KEY> <flag> on`, assign it to the other team's user, create.
+3. Never click Approve or Publish. Never type a login. Session signed out: stop, Owner list.
+4. Report: flag, environment, CR link. First time this runs, also report the exact clicks so `Tools.md` gets them.
+
+Batch all requests of a wave into one list for Leonardo. He only clicks approve with the other account.
 
 ## 7. Messages to other people
 
@@ -120,14 +135,14 @@ None by default. Only when the run cannot move without that person and no bot ca
 The only human items. Each line: key, what, exact command or link.
 - AWS MFA code (once a day).
 - Production flag change request approve click.
-- Permission classifier refused a merge or label: the exact command it refused.
+- Permission classifier refused a merge or label (seen: agent merge with 0 human reviews, `deploy-fix` label): the exact command it refused. The worker does not retry or work around it.
 - Deploy job that failed twice after the bot rerun: the run link.
 - Anything the precedents keep for Leonardo (failed or partial staging check, revert in production).
 
 ## Context
 
 - Maestro keeps only worker summaries (15 lines max; triage: table plus 10 lines) and the plan file. No file dumps.
-- Each ticket runs in its own worker chat. Worker sessions stay under about 100k tokens; resume with `/ls-eng:work <KEY>`.
+- One fresh worker per stage of a ticket (step 4), so sessions stay under about 100k tokens. Stage A resumes with `/ls-eng:work <KEY>`.
 - Maestro chat near its limit: hand off to a new chat that reads the plan file (skill `handoff`). Never one chat for the whole board.
 
 ## Stuck points this prevents
@@ -143,4 +158,5 @@ The only human items. Each line: key, what, exact command or link.
 | Product copy not approved | Step 5 calls |
 | Agents killed by RAM | No local runs (worker spec), max 2 code workers |
 | Long tail of production checks, unsent messages | Step 3 Signal + Done bar; step 7 |
-| Coordinator context overflow | Plan file as state, one chat per ticket, Context section |
+| Coordinator context overflow | Plan file as state, one worker per stage, Context section |
+| Run stalls between merge, train and production | Step 4 wakes and daily restart |
