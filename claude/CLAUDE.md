@@ -25,7 +25,7 @@ Vault: `~/Projetos/Lawnstarter/home/vault/`. It is the only memory. The map belo
 
 ## Autonomy
 
-Act, then log. Do not list things for me to approve. Ask me only for: outbound messages, deleting unpushed work, production actions, plain `--force` or force-push to master or shared branches (force-with-lease on a worker's own PR branch: bots decide). Full rules and precedents: `How-I-Work/Autonomy.md`. Every answer I give becomes a precedent there.
+Act, then log. Do not list things for me to approve. Ask me only for: outbound messages, deleting unpushed work, production actions (not the release train or opening a Flagsmith production change request: bots do those under the precedents, I approve the change request), plain `--force` or force-push to master or shared branches (force-with-lease on a worker's own PR branch: bots decide). Full rules and precedents: `How-I-Work/Autonomy.md`. Every answer I give becomes a precedent there.
 
 ## Getting better over time
 
