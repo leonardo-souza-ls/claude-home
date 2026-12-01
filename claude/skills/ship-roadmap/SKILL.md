@@ -17,7 +17,7 @@ Rules of the run: vault `How-I-Work/Orchestration.md` (worker spec template, bot
 | Lanes | That board's work lanes. Leonardo: Interrupt + Roadmap |
 | STOP_AFTER | `ship`. Also `triage` (stop after step 2) or `plan` (stop after step 3) |
 
-Resolve the user with `mcp__atlassian__get_jira_current_user`. Never hard-code a board, user or team.
+Resolve the user with `mcp__plugin_atlassian_atlassian__atlassianUserInfo` (Atlassian plugin; the claude.ai connector is dead). Never hard-code a board, user or team.
 
 Resume: a plan file exists for this board (step 3 path)? Read it and start at the first row not Done. Do not redo earlier steps.
 
@@ -40,7 +40,7 @@ Group tickets by component. One worker per group on brain main, at most 2 at a t
 
 | Verdict | When | Then |
 |---|---|---|
-| Done now | Already shipped; bug no longer happens (a number and a date from Datadog, Sentry, production data or master code); no longer makes sense; covered by another ticket or PR | Maestro attaches the evidence, moves to Done per skill `jira-flow`. No code |
+| Done now | Already shipped; bug no longer happens (a number and a date from Datadog, Sentry, production data or master code); no longer makes sense; covered by another ticket or PR | One Jira worker on brain main attaches the evidence and moves these tickets to Done per skill `jira-flow`. Maestro only checks the result. No code |
 | Work | Real change needed | Size (points), confidence, repo, files |
 | Out | Fits a step 1 drop rule after a closer look | Drop it as in step 1 |
 
@@ -87,7 +87,7 @@ Release path stuck (check before merge, not after):
 - Train on `deploy-hold` set by someone else, or a red train check: not ours to clear. Ticket waits, Owner list.
 - `/ls_queue` holder but no open train (customer-platforms): merge, per precedent.
 - Commit type that cuts no release (`chore:` or none): fix the PR title or `--subject` before merge. Already merged: a small `fix:` commit cuts it, or the library release step in `Repo-Notes`.
-- Deploy job died on infra (web build out of memory): Owner list with the exact rerun command. Do not merge the next train on top.
+- Deploy job of an already merged train died on infra (web build out of memory): the bot reruns the failed job once. Second failure: Owner list with the run link. Never merge the next train on top.
 
 ## 5. Calls
 
@@ -119,6 +119,7 @@ The only human items. Each line: key, what, exact command or link.
 - AWS MFA code (once a day).
 - Production flag change request approve click.
 - Permission classifier refused a merge or label: the exact command it refused.
+- Deploy job that failed twice after the bot rerun: the run link.
 - Anything the precedents keep for Leonardo (failed or partial staging check, revert in production).
 
 ## Context
