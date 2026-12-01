@@ -36,7 +36,7 @@ Inspect available transitions rather than guessing a path:
 python3 scripts/jira/jira_ticket.py transitions --issue PE-XXXXX
 ```
 
-Epic: once every child is closed (children 271 Done first, closing the epic does not move them), 161 `Released` appears; from Released, 41 `Done`, only after QA signs off its manual pass.
+Epic: once every child is closed (children 271 Done first, closing the epic does not move them), 161 `Released` appears; from Released, 41 `Done`, once QA reviewed the bots' evidence and closed the Epic Test Strategy. No manual QA pass: manual tests in an epic Test Strategy get automated by bots.
 
 Only move a ticket to `Released` once the train actually merged — verify in `#pe-releases-notify`, not from the feature PR merge.
 
