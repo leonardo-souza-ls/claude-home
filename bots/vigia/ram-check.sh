@@ -2,6 +2,7 @@
 # RAM watch precheck for Vigia. Exit 0 wakes the bot, exit 1 stays silent.
 # Trips on:
 #  - host MemAvailable under 6 GiB (once per drop; re-arms when back over 7 GiB)
+#  - host swap under 1 GiB free (once per drop; re-arms over 2 GiB)
 #  - host slow: memory PSI some avg60 above 20 or cpu PSI some avg60 above 60
 #  - Docker cgroup docker-limited.slice above 80 percent of its cap, or a new OOM kill in it
 #  - a new forbidden process (rule 2026-11-27: no Docker, backyard or local tests):
@@ -12,6 +13,12 @@ avail=$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo)
 if [ "$avail" -lt 6144 ]; then
   [ -f "$D/.ram-low" ] || { touch "$D/.ram-low"; exit 0; }
 elif [ "$avail" -gt 7168 ]; then rm -f "$D/.ram-low"; fi
+# swap nearly full: under 1 GiB free of a real swap (once per drop; re-arms when back over 2 GiB)
+st=$(awk '/^SwapTotal:/{print int($2/1024)}' /proc/meminfo); sf=$(awk '/^SwapFree:/{print int($2/1024)}' /proc/meminfo)
+if [ "${st:-0}" -gt 0 ]; then
+  if [ "$sf" -lt 1024 ]; then [ -f "$D/.swap-low" ] || { touch "$D/.swap-low"; exit 0; }
+  elif [ "$sf" -gt 2048 ]; then rm -f "$D/.swap-low"; fi
+fi
 awk '/^some/{split($3,a,"="); if(a[2]+0>20) exit 0; exit 1}' /proc/pressure/memory 2>/dev/null && exit 0
 awk '/^some/{split($3,a,"="); if(a[2]+0>60) exit 0; exit 1}' /proc/pressure/cpu 2>/dev/null && exit 0
 # forbidden processes: pid list now

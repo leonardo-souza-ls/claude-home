@@ -13,7 +13,9 @@ K=$1; R=$2; SHA=$3; AT=$4
 D="$HOME/.orca/bots/vigia/bin"; P="$D/$K"; mkdir -p "$D"
 now=$(date +%s)
 tick() { b=$(( (now - $1) / $2 )); [ "$b" != "$(cat "$P.bucket" 2>/dev/null)" ] && { echo $b > "$P.bucket"; exit 0; }; }
-if [ -f "$P.live" ]; then tick "$(cat "$P.live")" 900; exit 1; fi
+# WATCH_MERGE_FAST=1: every 3 min for the first 20 min after the train merge and after .live (for a rollback line in the first minutes)
+fast() { [ "${WATCH_MERGE_FAST:-0}" = 1 ] && [ $((now - $1)) -lt 1200 ]; }
+if [ -f "$P.live" ]; then L=$(cat "$P.live"); if fast "$L"; then tick "$L" 180; else tick "$L" 900; fi; exit 1; fi
 summ() { awk '{s[$1]++; c[$2]++} END{ if (NR==0) {print "none"; exit}
   if (c["failure"]||c["timed_out"]||c["startup_failure"]) {print "red"; exit}
   if (s["completed"]==NR) {print "done"; exit} print "running"}'; }
@@ -33,7 +35,7 @@ sig="$m/${tn:-notrain}/${ts:-none}/$d"
 sig="$sig$h"
 old=$(cat "$P.sig" 2>/dev/null || echo "running/notrain/none/none")
 if [ "$sig" != "$old" ]; then echo "$sig" > "$P.sig"; exit 0; fi
-if [ "$ts" = MERGED ]; then [ -f "$P.merged" ] || echo $now > "$P.merged"; tick "$(cat "$P.merged")" 600; fi
+if [ "$ts" = MERGED ]; then [ -f "$P.merged" ] || echo $now > "$P.merged"; M=$(cat "$P.merged"); if fast "$M"; then tick "$M" 180; else tick "$M" 600; fi; fi
 at=$(date -d "$AT" +%s 2>/dev/null || echo $now)
 [ "$now" -ge $((at + 28800)) ] && [ "$ts" != MERGED ] && [ ! -f "$P.stuck" ] && { touch "$P.stuck"; exit 0; }
 exit 1
