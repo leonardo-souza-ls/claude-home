@@ -1,7 +1,7 @@
 ---
 name: journal
 description: Write today's end-of-day journal note into the Obsidian vault from Claude session transcripts and the evidence log
-allowed-tools: Bash, Read, Write, Edit, Glob, Grep, Task, mcp__atlassian__get_my_recent_confluence_pages, mcp__atlassian__search_pages_by_user_involvement
+allowed-tools: Bash, Read, Write, Edit, Glob, Grep, Task, mcp__atlassian__searchConfluence
 ---
 
 # Journal
@@ -102,22 +102,8 @@ Keep only messages actually dated {DATE}. Skip noise: staging-queue chatter, one
 
 **Confluence — pages I touched today:**
 
-Try `mcp__atlassian__get_my_recent_confluence_pages` first. If it errors ("Cannot read properties of undefined") or returns empty/`people/undefined` shapes, the MCP was spawned without `ATLASSIAN_EMAIL` (stale shell env) — do NOT use `search_pages_by_user_involvement` with a username (Atlassian Cloud has no usernames; always "User not found"). Fallback (verified 2026-09-01): run `bash scripts/ensure-atlassian-proxy.sh` from the brain repo, then CQL with the email injected inline:
-
-```bash
-cd /home/leonardo/Projetos/Lawnstarter/brain && export ATLASSIAN_EMAIL=leonardo.souza@lawnstarter.com && python3 - <<'EOF'
-import sys, urllib.parse
-sys.path.insert(0, 'scripts/confluence')
-import confluence_api as c
-h, base = c._auth()
-cql = 'contributor = currentUser() and lastmodified >= "{DATE}" and lastmodified < "{NEXT}" and type = page'
-url = f"{base}/wiki/rest/api/search?cql={urllib.parse.quote(cql)}&limit=15"
-r = c._get(url, h)
-for item in r.get("results", []):
-    ct = item.get("content") or {}
-    print(ct.get("id"), "|", item.get("title") or ct.get("title"), "|", item.get("lastModified", ""))
-EOF
-```
+Use `mcp__atlassian__searchConfluence` (cloudId `lawnstarter.atlassian.net`), CQL:
+`contributor = currentUser() and lastmodified >= "{DATE}" and lastmodified < "{NEXT}" and type = page`
 
 Keep pages created or updated on {DATE} by me. Each becomes a bullet: page title + link, what changed (created / edited), one line on why. Docs authored are evidence-grade (ADR, tech design, spike): flag those under "Evidence candidates".
 
