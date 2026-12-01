@@ -52,7 +52,7 @@ All artifacts go to `/tmp/<KEY>/`. Names: `01-before-<what>.png`, `02-after-<wha
 
 ## Step 4. AFTER evidence, one row per checklist item
 
-For every How-to-test step, Behavioral Spec scenario, and Test Strategy row:
+For every How-to-test step, Behavioral Spec scenario, and Test Strategy row. Never close the Test Strategy subtask while a row has no live result with evidence: a row not run makes the check partial.
 
 | Layer | Tool |
 |---|---|

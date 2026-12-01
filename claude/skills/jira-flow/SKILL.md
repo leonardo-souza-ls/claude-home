@@ -19,13 +19,13 @@ python3 scripts/jira/jira_ticket.py ts-subtask --parent PE-XXXXX --walk done
 # 3. then walk the parent
 python3 scripts/jira/jira_ticket.py walk --issue PE-XXXXX \
   --path "Ready For QA,In QA,Ready for Staging,In Staging,Ready for Release,Released"
-# 4. after the production check passes: Released -> Done (271). Never 101 Closed.
+# 4. after the production check passes (Done bar: vault How-I-Work/Autonomy.md): Released -> Done (271). Never 101 Closed.
 python3 scripts/jira/jira_ticket.py walk --issue PE-XXXXX --path "Done"
 ```
 
 Shortcut on a Bug: `In Progress` offers `Ready for Release` (id 3) directly, with the subtask still open. But `Ready for Release → Released` (id 251) only appears once the subtask is closed, so close it before walking to Released.
 
-Bug ladder from `In Review`: `Ready for QA → In QA → Ready for Staging → In Staging → Ready for Release → Released`. `Released` is NOT the last stop. After the production check, move Released to Done: transition 271 `Done` (no fields) lands status `Closed` with resolution Done. Board column Done = status Closed. Brain Bot 'cards over 24h' report lists cards left in Released. The subtask's own `Close` (id 341) is a real completion transition, distinct from the cancel `Closed` (id 101).
+Bug ladder from `In Review`: `Ready for QA → In QA → Ready for Staging → In Staging → Ready for Release → Released`. `Released` is NOT the last stop. After the production check, move Released to Done. Bar: one real production signal that fits the fix, or for a rare failure a clean production watch plus full staging evidence (vault `How-I-Work/Autonomy.md`). Never hold Released for a rare event: transition 271 `Done` (no fields) lands status `Closed` with resolution Done. Board column Done = status Closed. Brain Bot 'cards over 24h' report lists cards left in Released. The subtask's own `Close` (id 341) is a real completion transition, distinct from the cancel `Closed` (id 101).
 
 ## Task ladder
 
