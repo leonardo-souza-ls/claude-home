@@ -73,8 +73,8 @@ One ticket = four stages, each a fresh worker (`Orchestration.md` "Where chats a
 
 Stage C, one train for all of a repo's ready PRs in the wave:
 1. Skill `ship-pr`: release path not stuck (list below), then merge the first PR and put `deploy-hold` on the train at once. Merge the repo's other ready PRs; the open train takes them. `api.lawnstarter.com`: each PR takes its own Staging queue turn, the held train collects them (not yet proven: confirm the train lists every merge). `com.lawnstarter.pros`: no train, merge is production, one PR at a time.
-2. One staging check that covers every written Test Strategy row of every ticket on the train (runbook with `Use Staging`). Report with the hold still on.
-3. Maestro asks Juiz for the release (`Autonomy.md` release precedent) and sends the yes to the same worker (`orchestration send --to dispatch:<id>`): it removes the hold, watches the train up to 15 min, reports. Partial or failed row: Owner list. `deploy-fix` label when the release gate needs it.
+2. One staging check that covers every written Test Strategy row of every ticket on the train (runbook with `Use Staging`).
+3. Full pass (every written row passed, every train check reads success, the train holds only our commits): the worker removes the hold itself, watches the train up to 15 min and says in its report that it released (`Autonomy.md` release precedent). Failed or partial row, or a commit that is not ours: the hold stays, the worker reports, Maestro asks Juiz and sends the answer to the same worker (`orchestration send --to dispatch:<id>`). Releasing on a partial check is Leonardo's call: Owner list. `deploy-fix` label when the release gate needs it.
 
 `mobile-not-run` ticket, or a shared-module change that reaches the app by OTA: stage B is the Jira walk plus CI evidence. The gate is stage C: after the staging OTA is out (`Repo-Notes/<repo>.md`), re-run the train's app e2e shards that cover the touched flow, plus one staging data read that shows the change.
 
