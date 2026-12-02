@@ -9,7 +9,7 @@ description: How to merge and ship a LawnStarter PR safely - merge method per re
 
 **NEVER use "Rebase and merge" on a GitHub PR** (`gh pr merge --rebase`). It is enabled on every repo except `brain`, so GitHub will happily offer it. Do not use it.
 
-**Pick the merge method from the repo's own recent history, never from habit.** Only `signup-api` is unambiguous (squash is disabled). The rest allow all three and their history is mixed, so check before merging:
+**Pick the merge method from the repo's own recent history, never from habit.** Only `brain` (squash only) and `messaging-api.lawnstarter.com` (no squash) are fixed by settings. The rest, `signup-api` included, allow all three and their history is mixed, so check before merging:
 
 ```bash
 gh api repos/lawnstarter/<repo> --jq '{squash:.allow_squash_merge, merge:.allow_merge_commit}'
@@ -23,7 +23,6 @@ Squash a PR whose title carries `env:staging` (or another tag): pass `--subject 
 
 | repo | rule |
 |---|---|
-| `signup-api` | **merge commit** — `--squash` is disabled and errors out |
 | `brain` | **squash** — the only method enabled |
 | `customer-platforms` | squash (last 12 master commits, 2026-11-26). Pass `--subject "fix: <title> PE-XXXXX (#N)"` (or `feat:`): without a conventional type semantic-release cuts no `web-x.y.z` tag. Deploys still run through the train PR (master to `deployed`) |
 | `sales-platform` | squash by convention |
