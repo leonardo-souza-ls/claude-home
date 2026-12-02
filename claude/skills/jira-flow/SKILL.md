@@ -1,6 +1,6 @@
 ---
 name: jira-flow
-description: How to move a PE Jira ticket through the board - the Test Strategy subtask gate, the Bug and Story ladder from In Review to Released then Done, the Task ladder to Done, and why Closed means cancelled on Bugs and Stories. Use when moving, walking or transitioning a PE ticket, when a ticket looks stuck in In Review, or after a train merged.
+description: How to move a PE Jira ticket through the board - the Bug way out of Needs Triage, the Test Strategy subtask gate, the Bug and Story ladder from In Review to Released then Done, the Task ladder to Done, and why Closed means cancelled on Bugs and Stories. Use when moving, walking or transitioning a PE ticket, when a ticket looks stuck in In Review, or after a train merged.
 ---
 
 # Jira board flow (PE project)
@@ -28,6 +28,10 @@ QA runbook (`ls-eng:runbook-create`, `ls-eng:runbook-execute`) does steps 2 and 
 Shortcut on a Bug: `In Progress` offers `Ready for Release` (id 3) directly, with the subtask still open. But `Ready for Release → Released` (id 251) only appears once the subtask is closed, so close it before walking to Released.
 
 Bug ladder from `In Review`: `Ready for QA → In QA → Ready for Staging → In Staging → Ready for Release → Released`. `Released` is NOT the last stop. After the production check, move Released to Done. Bar: one real production signal that fits the fix, or for a rare failure a clean production watch plus full staging evidence (vault `How-I-Work/Autonomy.md`). Never hold Released for a rare event: transition 271 `Done` (no fields) lands status `Closed` with resolution Done. Board column Done = status Closed. Brain Bot 'cards over 24h' report lists cards left in Released. The subtask's own `Close` (id 341) is a real completion transition, distinct from the cancel `Closed` (id 101).
+
+## Pre-work ladder (Bug)
+
+A new Bug lands in `Needs Triage`. It is not stuck and the walk is not refused: `Send to Backlog` (id 351) lands on `New`, then `Ready for Estimation → Ready for Dev → In Progress → In Review` (id 311, named `Ready for Review`). Set the gate fields before the hop that needs them (vault `How-I-Work/Jira.md`, "Field gates"): Component before `In Progress`, Bug Classification before `In Review`. A missing one shows only as HTTP 400.
 
 ## Task ladder
 
