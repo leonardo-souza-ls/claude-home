@@ -14,10 +14,11 @@ It is a personal setup, not a product. Paths point at Leonardo's machine and the
 | `claude/bin/` | `quality-launcher.sh`: caps RAM for the api quality gate | env `LS_QUALITY_LAUNCHER` |
 | `bots/` | Six Orca bots: a `SOUL.md` each, plus helper scripts | `~/.orca/bots/<name>/` (symlinks) |
 | `brief/` | Morning Brief: a local web page with the day's priorities | served on `127.0.0.1:8787` |
+| `vault-template/` | Empty vault: folders, map and note templates, no notes | copied to `vault/` |
 
 Not in this repo:
 
-- `vault/`: the second brain (Obsidian notes about people, projects, decisions, journal). Private, gitignored. You build your own, see step 5.
+- `vault/`: the second brain (Obsidian notes about people, projects, decisions, journal). Private, gitignored. You start your own from `vault-template/`, see step 5.
 - `work/`: scratch, gitignored.
 - `~/.claude/settings.json`: you wire the hooks yourself, see step 4.
 
@@ -168,16 +169,15 @@ Skip `guard-emdash.py` if you have no rule against em dashes.
 
 ### 5. Your own vault
 
-Create the folders and make it a separate local git repo. It is gitignored here, so your notes never reach this remote:
+Copy the template and make it a separate local git repo. `vault/` is gitignored here, so your notes never reach this remote:
 
 ```bash
 cd ~/Projetos/Lawnstarter/home
-mkdir -p vault/{Me,How-I-Work/Repo-Notes,People,Teams,Projects,Tickets,Decisions,Journal/day-log,Evidences,Handoffs,Inbox,"Share Ideas","Quick Notes",Templates,Secrets}
-printf 'Secrets/\n.obsidian/workspace*.json\n' > vault/.gitignore
+cp -r vault-template vault
 git -C vault init
 ```
 
-Then write `vault/00-Map.md`: one table row per folder that says what it holds, when to read it and when to write to it. `CLAUDE.md` imports this file, so it is what tells every session how to use the vault. What each folder is for:
+`vault-template/` holds the empty folders, the map (`00-Map.md`), the note templates and the vault's own `.gitignore`. `CLAUDE.md` imports `vault/00-Map.md`, so the map is what tells every session how to use the vault. Edit it to fit you. What each folder is for:
 
 | Folder | Holds |
 |---|---|

@@ -1,0 +1,3 @@
+Secrets/*
+!Secrets/.gitkeep
+.obsidian/workspace*.json
