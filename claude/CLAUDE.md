@@ -39,7 +39,7 @@ Act, then log. Do not list things for me to approve. Ask me only for: outbound m
 
 ## Where things are
 
-- Home: `~/Projetos/Lawnstarter/home/` (git). `claude/` = this file, skills, hooks. `vault/` = second brain. `bots/` = Orca bot souls. `work/` = scratch, the only scratch place.
+- Home: `~/Projetos/Lawnstarter/home/` (git). `claude/` = this file, skills, hooks. `vault/` = second brain (own local git repo, gitignored here, never pushed). `bots/` = Orca bot souls. `work/` = scratch, the only scratch place.
 - Repos: `~/Projetos/Lawnstarter/<repo>`, worktrees in `_worktrees/<TICKET>/<repo>`. Each repo has its own `CLAUDE.md`. Map: `How-I-Work/Repos.md`.
 - My skills: `ship-pr` (before any merge), `jira-flow`, `epic-prep` (before an epic run), `ship-roadmap` (board lanes to production), `run-tests`, `preflight`, `staging-login`, `staging-qa`, `handoff`, `closeout`, `morning`, `journal`, `week-prep`, `evidence-to-vault`, `pr-review-ask`, `ai-share`, `tldr`, `devbox-admin-login`.
 - Orchestration: I use Orca workers and bot rooms. How: `How-I-Work/Orchestration.md`.

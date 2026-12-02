@@ -11,7 +11,7 @@ Vault: `~/Projetos/Lawnstarter/home/vault/`. Goal: short notes, one fact in one 
 
 - Review: `How-I-Work/` (with `Repo-Notes/`), `Me/`, `People/`, `Teams/`, `Projects/`, `Tickets/`, `Decisions/`, `Inbox/`, `Quick Notes/`, `00-Map.md`.
 - Never edit: `Journal/`, `Evidences/`, `Templates/`, `Share Ideas/`, `Secrets/` (history or Leonardo's own text).
-- Daily run: look only at notes changed since the last run (`git -C ~/Projetos/Lawnstarter/home status --short vault` and `git log --since=yesterday --name-only -- vault`), plus the notes they repeat.
+- Daily run: look only at notes changed since the last run (`git -C ~/Projetos/Lawnstarter/home/vault status --short` and `git -C ~/Projetos/Lawnstarter/home/vault log --since=yesterday --name-only`), plus the notes they repeat.
 - Friday run, or when Leonardo asks: full pass over every note in scope.
 
 ## Steps

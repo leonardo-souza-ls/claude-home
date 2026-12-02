@@ -9,7 +9,7 @@ One folder per Orca bot. `SOUL.md` and `skills/` here are the source. `install.s
 | Maestro | weekdays 08:00 | Morning: pick up open handoffs, run skill morning (rebuilds the Morning Brief page), propose where to start. |
 | Escriba | weekdays 18:30 | Write today's journal, sort Inbox, capture new facts into the vault. |
 | Escriba | Friday 17:00 | Run skill week-prep for this week. |
-| Zelador | weekdays 18:45 | Clean merged and clean worktrees, idle agents, old scratch. Commit leftovers in the home repo. Log counts. |
+| Zelador | weekdays 18:45 | Clean merged and clean worktrees, idle agents, old scratch. Commit leftovers in the home and vault repos. Log counts. |
 | Vigia | every 10 min, precheck `bots/vigia/ram-check.sh` | Name the process and warn Maestro. |
 | Auditor | daily 20:00 | Audit per SOUL.md. Pruning: weekly. |
 

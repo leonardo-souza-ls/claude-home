@@ -1,6 +1,5 @@
 .backup-*.tgz
 work/
-vault/Secrets/
-vault/.obsidian/workspace*.json
+vault/
 brief/data/
 __pycache__/
