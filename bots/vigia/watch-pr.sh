@@ -3,6 +3,7 @@
 # Usage: watch-pr.sh <owner/repo> <number>
 # Wakes when the PR signature changes: state, mergeable, mergeStateStatus (BEHIND, DIRTY, CLEAN...),
 # checks summary (running/red/green), review decision, review or comment count, head commit (new pushes), labels (for example deploy-hold).
+# The devbox label is left out: the devbox workflow adds and removes it many times, never a reason to act.
 # WATCH_PR_NOHEAD=1 leaves the head commit out (a release train moves with every merge to master).
 # State: ~/.orca/bots/vigia/bin/pr-<owner>-<repo>-<n>.sig
 [ $# -eq 2 ] || { echo "usage: $0 <owner/repo> <number>" >&2; exit 1; }
@@ -15,7 +16,7 @@ sig=$(gh pr view "$N" -R "$R" --json state,mergeable,mergeStateStatus,reviewDeci
      elif ($c|map(select(.=="FAILURE" or .=="ERROR" or .=="TIMED_OUT" or .=="CANCELLED" or .=="STARTUP_FAILURE"))|length)>0 then "red"
      elif ($c|map(select(.=="" or .=="PENDING" or .=="IN_PROGRESS" or .=="QUEUED" or .=="EXPECTED"))|length)>0 then "running"
      else "green" end) as $ci
-  | [.state,.mergeable,(if $ci=="running" and (.mergeStateStatus=="BLOCKED" or .mergeStateStatus=="UNSTABLE") then "WAITCI" else .mergeStateStatus end),$ci,(.reviewDecision//""),(.reviews|length),(.comments|length),(if env.WATCH_PR_NOHEAD=="1" then "-" else .headRefOid[0:8] end),([.labels[].name]|sort|join(","))]|map(tostring)|join("/")' 2>/dev/null) || exit 1
+  | [.state,.mergeable,(if $ci=="running" and (.mergeStateStatus=="BLOCKED" or .mergeStateStatus=="UNSTABLE") then "WAITCI" else .mergeStateStatus end),$ci,(.reviewDecision//""),(.reviews|length),(.comments|length),(if env.WATCH_PR_NOHEAD=="1" then "-" else .headRefOid[0:8] end),([.labels[].name|select(.!="devbox")]|sort|join(","))]|map(tostring)|join("/")' 2>/dev/null) || exit 1
 [ -n "$sig" ] || exit 1
 # GitHub is still recomputing mergeability on an open PR: wait for the settled value, do not wake.
 case "$sig" in OPEN/*/UNKNOWN/*) exit 1;; esac
