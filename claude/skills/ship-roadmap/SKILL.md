@@ -62,11 +62,11 @@ Waves: wave 1 = rows with no open "Builds on". Max 2 code workers at a time. Tra
 
 ## 4. Run in waves
 
-One ticket = four stages, each a fresh worker (`Orchestration.md` "Where chats and workers start"), spec from the worker spec template. Each first checks `/ls-eng:work` is in its skill list (missing: report and end), reads `<KEY>.md`, appends its stage block, fills its plan rows, reports and ends. A worker never sits in a wait longer than 15 min.
+One ticket = four stages, each a fresh worker (`Orchestration.md` "Where chats and workers start"), spec from the worker spec template. Each first reads `<KEY>.md`, appends its stage block, fills its plan rows, reports and ends. A worker never sits in a wait longer than 15 min.
 
 | Stage | Worker does | Ends when |
 |---|---|---|
-| A. Build | `/ls-eng:work <KEY>` to a ready PR (not draft): committed, pushed, CI green, review threads resolved | PR ready |
+| A. Build | `/ls-eng:work <KEY>` (run by path, `Orchestration.md` worker spec template) to a ready PR (not draft): committed, pushed, CI green, review threads resolved | PR ready |
 | B. QA | `ls-eng:runbook-create` then `ls-eng:runbook-execute` on the PR devbox, fixed answers from `Testing.md`. Evidence files on the ticket. Gaps: skill `staging-qa` | Evidence attached |
 | C. Train (one per repo per wave) | Below | Train merged, or 15 min passed |
 | D. Signal | Jira to Released once the train merged (`jira-flow`). 1 hour production watch. Done bar met at its end (`Autonomy.md`: signal seen, rare failure, low season, app version rollout): Done, comment names the number and date. Not met: one read next morning, then Juiz. Longer checks are post-launch follow-ups, not a gate. Reach is reported as a trend over the reads | Done, or a re-check time |
@@ -132,5 +132,5 @@ The only human items. Each line: key, what, exact command or link.
 ## Context
 
 - Maestro keeps only worker summaries (15 lines max; triage: table plus 10 lines) and the plan file. No file dumps.
-- Worker sessions stay under about 100k tokens. Stage A resumes with `/ls-eng:work <KEY>`.
+- Worker sessions stay under about 100k tokens. Stage A resumes by running `/ls-eng:work <KEY>` again, by path.
 - Maestro chat near its limit: hand off to a new chat that reads the plan file (skill `handoff`). Never one chat for the whole board.
