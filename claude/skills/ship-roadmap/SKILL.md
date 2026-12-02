@@ -77,7 +77,7 @@ Can it run (plan worker checks each Test Strategy row and each Signal against re
 - App signal: read `Repo-Notes/<repo>.md` for how the change reaches users (OTA or store) and what share of production traffic takes it. Low share: pick a signal on that share, or the rare-failure bar.
 - "Equal to production" checks compare against the master build, not live (per-build hashes differ).
 
-Waves: wave 1 = rows with no open "Builds on". Max 2 code workers at a time.
+Waves: wave 1 = rows with no open "Builds on". Trains cost more time than build or QA (one train at a time per repo, holds, other teams' red trains), so spread a wave across repos. Two tickets of one repo in a wave: merge both before the staging check and ship them in one train, when Juiz agrees; else the second waits in the next wave. Max 2 code workers at a time.
 
 `STOP_AFTER=plan`: send the plan path and wave list, stop.
 
@@ -90,9 +90,9 @@ One ticket = four stages, each a fresh worker in the ticket's worktree (`Orchest
 | A. Build | `/ls-eng:work <KEY>` to a ready PR (not draft): committed, pushed, CI green, review threads resolved. Never "done" with uncommitted work or a draft PR | PR ready | Worker report |
 | B. QA | `ls-eng:runbook-create` then `ls-eng:runbook-execute` on the PR devbox, fixed answers from `Testing.md`. Evidence files on the ticket. Gaps: skill `staging-qa` | Evidence attached | Worker report |
 | C. Merge and train | Skill `ship-pr`: merge to master (merge precedent), `deploy-hold` on the train right after, staging check (runbook with `Use Staging`), then report with the hold still on. Maestro asks Juiz and sends the yes to the same worker (`orchestration send --to dispatch:<id>`): it removes the hold, watches the train up to 15 min and reports. `deploy-fix` label when the release gate needs it | Train merged, or 15 min passed | Worker report, else a train wake |
-| D. Signal | Jira to Released once the train merged (`jira-flow`). Read the production signal of the plan row. Fits the Done bar: Done, comment names the signal with a number and date. Not yet: report "check again at <time>" | Done, or a re-check time | Timed wait |
+| D. Signal | Jira to Released once the train merged (`jira-flow`). Read the production signal of the plan row. Fits the Done bar: Done, comment names the signal with a number and date. Not yet: report "check again at <time>", default next morning. No one is asked to waive a signal before that read. Reach (share of traffic on the new build) is reported as a trend over the reads, not one number | Done, or a re-check time | Timed wait |
 
-Wakes, made by Maestro from the run chat and named on its item, so results land in that chat:
+Wakes, made by Maestro and named on its item. Every automation gets `--runs-in chat:<run chat id>` (id from `orca bot chats`); plain `--runs-in chat` fires in Home Chat:
 - PR or train: the worker watches it itself up to 15 min (`gh pr checks <n> --watch`, `gh pr view`). Longer, such as a train blocked by another team: `orca automations watch-pr <owner/repo#n>` when the Orca GitHub app reaches the repo (`Orchestration.md` machine notes list the repos it does not), else a `--once --by` automation every 15 min that reads the PR with `gh`.
 - Production signal or a train that merges later: `orca automations create --once --by <time>`.
 - Vigia watches (`Orchestration.md` bot table): the ask says "report to this chat", with the run chat id, not Home Chat.
@@ -113,7 +113,7 @@ Release path stuck (check before merge, not after):
 
 ## 5. Calls
 
-- Maestro and Juiz decide: copy (placeholder copy too), size, scope, splits, Won't Do. Never wait on product for copy.
+- Maestro and Juiz decide: copy (placeholder copy too), size, scope, splits, Won't Do. Never wait on product for copy. An ask to Juiz about an AC or Test Strategy row quotes the line word for word.
 - A problem found mid-run is fixed in the same ticket and PR.
 - New ticket only for a different repo or a real risk (security, data). Juiz decides, the bot creates it, the final report names it under Decisions. Minimum follow-ups and quick wins (`Autonomy.md` "Roadmap or board runs"). More than 3 new tickets at once is a batch: `Autonomy.md` batch precedent.
 
@@ -173,3 +173,4 @@ The only human items. Each line: key, what, exact command or link.
 | Run stalls between merge, train and production | Step 4 wakes and daily restart |
 | Test Strategy row or Signal that could not be run or read (no staging event, OTA reach 0.39%, 48 h zero on a rare error) | Step 3 "Can it run" |
 | Worker stopped before typing test credentials | Step 4 hosts line in the spec |
+| Wakes fired in Home Chat; tickets closed without a signal that came the next morning; tickets of one repo queued behind each other's trains | Step 4 `--runs-in chat:<id>`; stage D next-morning read; step 3 waves across repos |
