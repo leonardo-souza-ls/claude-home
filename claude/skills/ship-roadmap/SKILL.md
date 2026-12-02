@@ -60,15 +60,22 @@ One row per Work ticket. Every column is filled before any code starts:
 
 | Column | What |
 |---|---|
-| Jira gates | Story Points, Production verification steps, Component, Delivery Team, Bug Classification on Bugs, assignee = current user. Set now (`Jira.md` field ids), then move to Ready for Dev |
-| Test Strategy | Filled now: `/ls-eng:fill-test-strategy <KEY> --non-interactive`. Rows name the devbox and staging checks |
+| Jira gates | Story Points, Production verification steps, Component, Delivery Team, Bug Classification on Bugs. Set now (`Jira.md` field ids), move to Ready for Dev, then set assignee = current user (the move clears it) |
+| Test Strategy | Filled now with `/ls-eng:fill-test-strategy <KEY> --non-interactive`, not by hand. Rows name the devbox and staging checks. Every row passes "Can it run" below |
 | Repo | One repo per ticket. Two repos: split (skill `epic-prep` check 1) |
 | Builds on | Cross-repo order as `Builds on PE-X` lines, as in `epic-prep` check 5. Chart, config and env var changes first; code that reads them after; metrics and dashboards last. Gives the wave number |
 | Flag | Yes or no. Yes: bot creates it OFF in every environment via Chrome MCP (`epic-prep` check 11) before wave 1 |
 | Release path | Per repo, from skill `ship-pr`: train, Staging queue, library release, merge method, and the commit type that cuts a version (`fix:`/`feat:`; `chore:` cuts none). Note repo traps from `Repo-Notes/<repo>.md` (web build memory, `require-store-release-ack`) |
-| QA | Runbook on the PR devbox (`Testing.md`). Mark `web-guided` (slow, about 200k tokens), `mobile-not-run`, `sql-blocked` (pick seeded scenarios instead) |
-| Signal | The one production signal that means Done (`Autonomy.md` Done bar). Rare failure: "clean watch + staging evidence" |
+| QA | Runbook on the PR devbox, or the PR preview when the repo has no devbox (`Testing.md`). Mark `web-guided` (slow, about 200k tokens), `mobile-not-run`, `sql-blocked` (pick seeded scenarios instead). Name the exact hosts for stage B and stage C (skill `staging-qa`, `references/staging-map.md`) |
+| Signal | The one production signal that means Done (`Autonomy.md` Done bar). Rare failure: "clean watch + staging evidence". Passes "Can it run" below |
 | Status | Triage, Waiting, Planned, PR, Merged, Staging, Released, Done, Owner |
+
+Can it run (plan worker checks each Test Strategy row and each Signal against real data, before any code):
+- Row: it can be done on the named environment with what exists there. A row that needs an event staging cannot produce, or that belongs to another ticket: rewrite it or move it to that ticket.
+- Names in the row or signal (tool, tag, `client.name`, Sentry release format, host) are read from a current production or staging event, never guessed from the ticket.
+- Error signal: read the daily counts of the last 30 days. Fires on fewer than half the days: rare failure, so no "zero for N hours" signal.
+- App signal: read `Repo-Notes/<repo>.md` for how the change reaches users (OTA or store) and what share of production traffic takes it. Low share: pick a signal on that share, or the rare-failure bar.
+- "Equal to production" checks compare against the master build, not live (per-build hashes differ).
 
 Waves: wave 1 = rows with no open "Builds on". Max 2 code workers at a time.
 
@@ -82,13 +89,17 @@ One ticket = four stages, each a fresh worker in the ticket's worktree (`Orchest
 |---|---|---|---|
 | A. Build | `/ls-eng:work <KEY>` to a ready PR (not draft): committed, pushed, CI green, review threads resolved. Never "done" with uncommitted work or a draft PR | PR ready | Worker report |
 | B. QA | `ls-eng:runbook-create` then `ls-eng:runbook-execute` on the PR devbox, fixed answers from `Testing.md`. Evidence files on the ticket. Gaps: skill `staging-qa` | Evidence attached | Worker report |
-| C. Merge and train | Skill `ship-pr`: merge to master (merge precedent), `deploy-hold` on the train right after, staging check (runbook with `Use Staging`), Juiz yes, remove hold. `deploy-fix` label when the release gate needs it | Hold removed | PR wait on the train PR |
+| C. Merge and train | Skill `ship-pr`: merge to master (merge precedent), `deploy-hold` on the train right after, staging check (runbook with `Use Staging`), then report with the hold still on. Maestro asks Juiz and sends the yes to the same worker (`orchestration send --to dispatch:<id>`): it removes the hold, watches the train up to 15 min and reports. `deploy-fix` label when the release gate needs it | Train merged, or 15 min passed | Worker report, else a train wake |
 | D. Signal | Jira to Released once the train merged (`jira-flow`). Read the production signal of the plan row. Fits the Done bar: Done, comment names the signal with a number and date. Not yet: report "check again at <time>" | Done, or a re-check time | Timed wait |
 
 Wakes, made by Maestro from the run chat and named on its item, so results land in that chat:
-- PR or train: `orca automations watch-pr <owner/repo#n>`. Repo the Orca GitHub app does not reach (`Orchestration.md` machine notes, today api.lawnstarter.com): a `--once --by <time>` automation, then Maestro reads the PR with `gh`.
+- PR or train: the worker watches it itself up to 15 min (`gh pr checks <n> --watch`, `gh pr view`). Longer, such as a train blocked by another team: `orca automations watch-pr <owner/repo#n>` when the Orca GitHub app reaches the repo (`Orchestration.md` machine notes list the repos it does not), else a `--once --by` automation every 15 min that reads the PR with `gh`.
 - Production signal or a train that merges later: `orca automations create --once --by <time>`.
 - Vigia watches (`Orchestration.md` bot table): the ask says "report to this chat", with the run chat id, not Home Chat.
+
+`mobile-not-run` ticket, or a shared-module change that reaches the app by OTA: stage B is the Jira walk plus CI evidence, nothing live exists before merge. The gate moves to stage C: after the staging OTA is out (`Repo-Notes/<repo>.md` says where to read its time), re-run the train's app e2e shards that cover the touched flow, add one staging data read that shows the change, then Juiz.
+
+Every stage B and C spec names the exact hosts and says: "typing the e2e test customer credentials on these hosts is approved (`Autonomy.md` precedent)". Without it the worker stops to ask. A worker starts by checking `/ls-eng:work` is in its skill list; missing: report and end, Maestro starts a new one.
 
 Days: the run takes several days. When wave 1 starts, Maestro creates one daily automation in the run chat ("resume ship-roadmap from <plan path>"), removed at step 8. Each day starts with step 0 (MFA once), then the first row not Done.
 
@@ -160,3 +171,5 @@ The only human items. Each line: key, what, exact command or link.
 | Long tail of production checks, unsent messages | Step 3 Signal + Done bar; step 7 |
 | Coordinator context overflow | Plan file as state, one worker per stage, Context section |
 | Run stalls between merge, train and production | Step 4 wakes and daily restart |
+| Test Strategy row or Signal that could not be run or read (no staging event, OTA reach 0.39%, 48 h zero on a rare error) | Step 3 "Can it run" |
+| Worker stopped before typing test credentials | Step 4 hosts line in the spec |
