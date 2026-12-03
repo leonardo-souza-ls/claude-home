@@ -63,6 +63,7 @@ For every How-to-test step, Behavioral Spec scenario, and Test Strategy row. Nev
 | Request blocking, redirects, cache clear (Chrome cannot: Firefox fallback) | `references/firefox-tricks.md` (about:config tab gives parent-process `Services`) |
 | LawnStarter staging apps (Sales Tool, Admin, My) | Chrome with the dev-login flow (skill `staging-login`) |
 | Third-party consoles: Cloudflare dashboard (Pages deployments, worker logs), Datadog UI, Sentry UI, GitHub Actions logs, Flagsmith, Metabase | Chrome MCP (`mcp__claude-in-chrome__*`), already logged in as Leonardo. Load tools in ONE `ToolSearch` call, `tabs_context_mcp` first, open a new tab, `computer` screenshot, `get_page_text` for values. Save the console URL in the report |
+| Mobile app (iOS, Android) | BrowserStack in Google Chrome through the Chrome MCP, account `pe-team-lavender@lawnstarter.com`, login in vault `Secrets/Browserstack.md` (never copy its value anywhere). Never a local emulator |
 | Multi-step flows worth showing | Chrome `gif_creator` or Chrome screenshot series |
 | Bundle really contains the fix | curl the entry bundle, grep for a marker string from the PR (storage key, tag value, function name) |
 | Backend (api, signup-api) | Runbook path, api lane (`--throwaway`). By hand: GraphQL/REST curl against `dev-api` / `dev-signup-api` |
