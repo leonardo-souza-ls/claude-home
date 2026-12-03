@@ -56,7 +56,7 @@ Each worker runs `mkdir -p` on the run folder, writes one `<KEY>.md` per ticket 
 
 One plan worker on brain main copies `references/plan-template.md` into the run folder and fills every table before any code starts: Tickets, Can it run, Waiting. It sets the Jira gates and fills the Test Strategy of every row (rules in the template). After that, each stage worker writes only its own rows; Maestro writes no files. `plan.md` is the only state of the run: per-ticket state and timings live there. The `Tickets/` note of the run (Escriba) holds only goal, bounds, decisions, blockers and a pointer to `plan.md`.
 
-Waves: wave 1 = rows with no open "Builds on". No cap on code workers (`Orchestration.md` RAM rule). Trains cost more time than build or QA, so spread a wave across repos, and never hold more than 2 trains at once.
+Waves: wave 1 = rows with no open "Builds on". No cap on code workers (`Orchestration.md` RAM rule). Trains cost more time than build or QA, so spread a wave across repos. Trains are limited only by the staging queue.
 
 `STOP_AFTER=plan`: send the plan path and wave list, stop.
 

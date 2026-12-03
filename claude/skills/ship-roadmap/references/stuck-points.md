@@ -11,7 +11,7 @@ History, for whoever edits the skill. Not needed to run it.
 | Review blockers after PR open; env var missing in chart repos | Step 4.1 worker owns PR to green; step 3 Builds on order |
 | deploy-hold on a train, frozen queue, chore commit cut no release, web build OOM | Step 3 Release path; step 4 release path stuck list |
 | Product copy not approved | Step 5 calls |
-| Agents killed by RAM | No local runs (worker spec), RAM precheck before each worker start |
+| Agents killed by RAM | No local runs (worker spec), start a worker only when free RAM is above 6 GB |
 | Long tail of production checks, unsent messages | Step 3 Signal + Done bar; step 7 |
 | Coordinator context overflow | Plan file as state, one worker per stage, Context section |
 | Run stalls between merge, train and production | Step 4 wakes and daily restart |

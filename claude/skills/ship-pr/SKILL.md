@@ -71,7 +71,7 @@ gh pr merge <n> --auto --merge      # GitHub merges when it is your turn + check
 
 ### Check staging before production (any repo with an auto-merge train)
 
-The train merges when its required checks pass: `Staging release completed`, `Deploy hold`, `Production rollout gate` (same three on api, signup-api, sales-platform, admin, customer-platforms). Label `deploy-hold` on the **train PR** fails the `Deploy hold` check, so production waits. Remove the label and the train merges on its own in 1 to 3 min. Seen working: api train 32869 (2026-11-25), sales-platform train 1676 (2026-11-24, held 44 min).
+The train merges when its required checks pass: `Staging release completed`, `Deploy hold`, `Production rollout gate` (same three on api, signup-api, sales-platform, admin, customer-platforms). Label `deploy-hold` on the **train PR** fails the `Deploy hold` check on purpose (expected, never report it as a failure), so production waits. Remove the label and the train merges on its own in 1 to 3 min. Seen working: api train 32869 (2026-11-25), sales-platform train 1676 (2026-11-24, held 44 min).
 
 ```bash
 R=lawnstarter/<repo>
