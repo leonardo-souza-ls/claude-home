@@ -12,7 +12,7 @@ Run every check, then report once. Do not stop at the first failure. Pass: one l
 | AWS MFA (devbox) | `aws sts get-caller-identity --profile mfa` | Leonardo gives the code. Maestro runs `/home/leonardo/.local/bin/aws-mfa-credentials <code>`. |
 | Atlassian plugin signed in | `claude mcp list` shows `plugin:atlassian:atlassian` connected | Leonardo: `/mcp` in a Claude Code session |
 | GitHub | `gh auth status` | Leonardo: `gh auth login` |
-| RAM headroom | `free -g`; at most 2 code workers running (`orca bot work list`) | Wait for a worker to finish |
+| RAM headroom | `free -g`: available above 6 GB | Wait until it is, then start the worker |
 | ls-eng current | `claude plugin list` version against the marketplace | `claude plugin marketplace update lawnstarter-plugins && claude plugin update ls-eng@lawnstarter-plugins` |
 
 Skip a check the planned work does not need (no devbox, no MFA check). Research or Jira-only worker: still run Atlassian and GitHub.
