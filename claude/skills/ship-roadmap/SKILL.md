@@ -40,7 +40,7 @@ Dropped tickets never appear again: not in the plan, status, reports or messages
 
 ## 2. Triage (read only)
 
-Group tickets by repo (Component field, else a guess from the summary; a wrong group is fine, the worker reports the true repo). One worker per group on brain main, at most 2 at a time; queued specs stay on Maestro's item. No code, no Jira writes. One verdict per ticket:
+Group tickets by repo (Component field, else a guess from the summary; a wrong group is fine, the worker reports the true repo). One worker per group on brain main, all at once. No code, no Jira writes. One verdict per ticket:
 
 | Verdict | When | Then |
 |---|---|---|
@@ -56,7 +56,7 @@ Each worker runs `mkdir -p` on the run folder, writes one `<KEY>.md` per ticket 
 
 One plan worker on brain main copies `references/plan-template.md` into the run folder and fills every table before any code starts: Tickets, Can it run, Waiting. It sets the Jira gates and fills the Test Strategy of every row (rules in the template). After that, each stage worker writes only its own rows; Maestro writes no files. `plan.md` is the only state of the run: per-ticket state and timings live there. The `Tickets/` note of the run (Escriba) holds only goal, bounds, decisions, blockers and a pointer to `plan.md`.
 
-Waves: wave 1 = rows with no open "Builds on". Max 2 code workers at a time. Trains cost more time than build or QA, so spread a wave across repos, and never hold more than 2 trains at once.
+Waves: wave 1 = rows with no open "Builds on". No cap on code workers (`Orchestration.md` RAM rule). Trains cost more time than build or QA, so spread a wave across repos, and never hold more than 2 trains at once.
 
 `STOP_AFTER=plan`: send the plan path and wave list, stop.
 
@@ -69,7 +69,7 @@ One ticket = four stages, each a fresh worker (`Orchestration.md` "Where chats a
 | A. Build | `/ls-eng:work <KEY>` (run by path, `Orchestration.md` worker spec template) to a ready PR (not draft): committed, pushed, CI green, review threads resolved | PR ready |
 | B. QA | `ls-eng:runbook-create` then `ls-eng:runbook-execute` on the PR devbox, fixed answers from `Testing.md`. Evidence files on the ticket. Gaps: skill `staging-qa` | Evidence attached |
 | C. Train (one per repo per wave) | Below | Train merged, or 15 min passed |
-| D. Signal | Jira to Released once the train merged (`jira-flow`). 1 hour production watch. Done bar met at its end (`Autonomy.md`: signal seen, rare failure, low season, app version rollout): Done, comment names the number and date. Not met: one read next morning, then Juiz. Longer checks are post-launch follow-ups, not a gate. Reach is reported as a trend over the reads | Done, or a re-check time |
+| D. Released | Jira to Released once the train merged (`jira-flow`). The ticket leaves the run here: not in progress, not in the wave count | Released |
 
 Stage C, one train for all of a repo's ready PRs in the wave:
 1. Skill `ship-pr`: release path not stuck (list below), then merge the first PR and put `deploy-hold` on the train at once. Merge the repo's other ready PRs; the open train takes them. `api.lawnstarter.com`: each PR takes its own Staging queue turn, the held train collects them (not yet proven: confirm the train lists every merge). `com.lawnstarter.pros`: no train, merge is production, one PR at a time.
@@ -82,11 +82,13 @@ Every stage B and C spec names the exact hosts and says: "typing the e2e test cu
 
 Wakes: Maestro creates each one with `--runs-in chat:<run chat id>` (id from `orca bot chats`; plain `chat` fires in Home Chat) and names it on its item.
 - Train blocked longer than the worker's 15 min: `orca automations watch-pr` where the Orca GitHub app reaches the repo (`Orchestration.md` machine notes), else a `--once --by` automation every 15 min that reads the PR with `gh`.
-- Signal re-check: `--once --by <time>`.
+- Production validation re-check: `--once --by <time>`.
 - Daily resume: one automation, made when wave 1 starts, removed at step 8. Each day starts with step 0, then "Resume" above.
 - Vigia watches: the ask names the run chat id to report to.
 
 After each stage report, Maestro sends Escriba that stage block as one capture.
+
+`deploy-hold` turns the train's `Deploy hold` check red on purpose. It is not a failure: never report it as one.
 
 Release path stuck (check before merge):
 - Train on `deploy-hold` set by someone else, or a red train check: not ours to clear. Ticket waits, Owner list.
@@ -94,7 +96,12 @@ Release path stuck (check before merge):
 - Commit type that cuts no release: fix the PR title or `--subject` before merge. Already merged: a small `fix:` commit, or the library release step in `Repo-Notes`.
 - Deploy job of a merged train died on infra: rerun the failed job once. Second failure: Owner list with the run link. Never merge the next train on top.
 
+Production validation is not a stage. It starts only after every Work ticket is Released or parked (step 8), so it never holds a wave, a train or a deploy.
+
 ## 5. Calls
+
+- Smallest change that meets the AC. Nothing outside the ticket or epic. No new tokens, access, services or company process changes for one ticket: that is an external dependency (below).
+- External dependency (another person, team, access, outside change): park it, keep the rest of the run moving, take it up after everything else. Then one fresh deep look: still needed? If yes, plan the ask with full context (who, why, what exactly, by when) and draft it in the plan file.
 
 - Maestro and Juiz decide: copy (placeholder copy too), size, scope, splits, Won't Do. An ask to Juiz about an AC or Test Strategy row quotes the line word for word.
 - A problem found mid-run is fixed in the same ticket and PR.
@@ -110,6 +117,8 @@ A worker opens the Flagsmith change request through the Chrome MCP (`Autonomy.md
 None by default. Only when the run cannot move without that person and no bot call replaces it. Draft it into the plan file; Leonardo sends.
 
 ## 8. Close
+
+- Production validation, after all tickets are Released: one worker per repo reads the Done bar signal (`Autonomy.md`: signal seen, rare failure, low season, app version rollout) and moves each met ticket to Done, comment names the number and date. Not met: one read next morning, then Juiz. Longer checks are post-launch follow-ups. Reach is a trend over the reads.
 
 - Tickets share an epic: end-of-run Epic runbook on staging (`ls-eng:runbook-create` then `-execute` with the epic key).
 - Close package to Escriba (shape in the template), before any note is deleted.

@@ -46,7 +46,7 @@ Find the runs for the merge SHA. If the deploy run is still `in_progress`, go to
 
 Cheap and very convincing. Reproduce the bug on staging with the pre-fix build:
 - curl headers / bodies for the exact URLs in How-to-test.
-- One Firefox screenshot of the broken state (`mcp__firefox-devtools__new_page` then `screenshot_page` with `saveTo`).
+- One Chrome screenshot of the broken state (Chrome MCP, rule below).
 - Save anything the after-test needs from the old build (old bundle, old chunk names, old response).
 Skip if the deploy already finished. Say so in the report.
 
@@ -59,16 +59,16 @@ For every How-to-test step, Behavioral Spec scenario, and Test Strategy row. Nev
 | Layer | Tool |
 |---|---|
 | HTTP headers, status, body, cache | `curl -sI` / `curl -s -D -`, tee into `/tmp/<KEY>/after.txt` with the command echoed above each result |
-| Page rendering, console, network, storage | Firefox DevTools MCP: `new_page`, `navigate_page`, `take_snapshot`, `evaluate_script`, `list_console_messages`, `list_network_requests`, `screenshot_page` |
-| Request blocking, redirects, cache clear | `references/firefox-tricks.md` (about:config tab gives parent-process `Services`) |
-| LawnStarter staging apps (Sales Tool, Admin, My) | Firefox with the dev-login flow from `~/.claude/CLAUDE.md` |
+| Page rendering, console, network, storage | Chrome MCP (`mcp__claude-in-chrome__*`): `navigate`, `read_page`, `javascript_tool`, `read_console_messages`, `read_network_requests`, `computer` screenshot. Firefox DevTools MCP only for a step Chrome cannot do |
+| Request blocking, redirects, cache clear (Chrome cannot: Firefox fallback) | `references/firefox-tricks.md` (about:config tab gives parent-process `Services`) |
+| LawnStarter staging apps (Sales Tool, Admin, My) | Chrome with the dev-login flow (skill `staging-login`) |
 | Third-party consoles: Cloudflare dashboard (Pages deployments, worker logs), Datadog UI, Sentry UI, GitHub Actions logs, Flagsmith, Metabase | Chrome MCP (`mcp__claude-in-chrome__*`), already logged in as Leonardo. Load tools in ONE `ToolSearch` call, `tabs_context_mcp` first, open a new tab, `computer` screenshot, `get_page_text` for values. Save the console URL in the report |
-| Multi-step flows worth showing | Chrome `gif_creator` or Firefox screenshot series |
+| Multi-step flows worth showing | Chrome `gif_creator` or Chrome screenshot series |
 | Bundle really contains the fix | curl the entry bundle, grep for a marker string from the PR (storage key, tag value, function name) |
 | Backend (api, signup-api) | Runbook path, api lane (`--throwaway`). By hand: GraphQL/REST curl against `dev-api` / `dev-signup-api` |
 | Errors / events | `mcp__sentry__search_events` with `environment:staging`; Datadog MCP logs/RUM for staging; save the Sentry/Datadog link in the report |
 
-Every screenshot: numbered, descriptive filename, taken after the state settled (`await` 3-6 s in `evaluate_script`). Read each screenshot back once to confirm it shows what the name says.
+Every screenshot: PNG at viewport 1440x900 or larger with device scale factor 2, taken in Chrome (Chrome DevTools `Page.captureScreenshot` format png after `Emulation.setDeviceMetricsOverride`, or Chrome MCP `computer` screenshot with no `scale`). Never JPG, never downscaled. Every screenshot: numbered, descriptive filename, taken after the state settled (wait 3-6 s). Read each screenshot back once to confirm it shows what the name says.
 
 Test on every brand host the PR touches (LawnStarter, LawnLove, HomeGnome) when the change is per-host (edge, build, config). One brand is enough for pure UI logic; say which.
 
@@ -113,7 +113,7 @@ Verify: `GET /rest/api/3/issue/<KEY>/comment/<id>` body has `heading`/`table`/`b
 ## Step 9. Close out
 
 - Day log: append 1-2 bullets to `~/Projetos/Lawnstarter/home/vault/Journal/day-log/YYYY-MM-DD.md` (`- HH:MM [repo] ...`).
-- Remove any Firefox observers you installed (close the about:config tab or `removeObserver`). No prefs were changed, say so.
+- Firefox fallback used: remove any observers you installed (close the about:config tab or `removeObserver`). No prefs were changed, say so.
 - Final message: card with verdict per layer, findings, attached files, what is left (prod curl after train, Sentry watch window, ticket status untouched).
 
 ## Error handling
@@ -121,7 +121,7 @@ Verify: `GET /rest/api/3/issue/<KEY>/comment/<id>` body has `heading`/`table`/`b
 - Ticket has no PR link and none given: ask for the PR. Do not guess from branch names.
 - PR merged but no master run for the SHA after 5 min: check `gh run list --workflow` names in `references/staging-map.md`; report the gap.
 - Staging host down or 5xx: record the failure with timestamp and cf-ray, do not retry more than twice, report.
-- Firefox MCP not connected: fall back to curl for HTTP layers and Chrome MCP for screenshots; say the browser layer was reduced.
+- Chrome MCP not connected: fall back to curl for HTTP layers; say the browser layer was reduced.
 - Chrome MCP tab lands on a sign-in page for a third-party console: stop and tell Leonardo which service needs a fresh login. Never type credentials.
 - Sentry query builder rejects the query: use natural language ("individual error events in environment staging in the last hour, return timestamp, title, url") instead of tag syntax.
 - Jira attach rejects a file (size > 10 MB): compress or split the GIF, note it in the comment.
