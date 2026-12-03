@@ -133,4 +133,4 @@ The only human items. Each line: key, what, exact command or link.
 
 - Maestro keeps only worker summaries (15 lines max; triage: table plus 10 lines) and the plan file. No file dumps.
 - Worker sessions stay under about 100k tokens. Stage A resumes by running `/ls-eng:work <KEY>` again, by path.
-- Maestro chat near its limit: hand off to a new chat that reads the plan file (skill `handoff`). Never one chat for the whole board.
+- A board run never lives in a room: start it in its own Maestro chat (`--chat new`). At about 300k tokens, hand off to a new chat that reads the plan file (skill `handoff`; from a room, its "From a room" recipe).
