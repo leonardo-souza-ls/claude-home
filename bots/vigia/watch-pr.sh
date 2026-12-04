@@ -11,6 +11,15 @@
 R=$1; N=$2
 D="$HOME/.orca/bots/vigia/bin"; mkdir -p "$D"
 P="$D/pr-$(echo "$R" | tr / -)-$N"
+# WATCH_PR_STATE=1: wake only when the PR is merged, closed, reopened, or enters or leaves draft
+# (a live worker owns its checks and pushes). State: pr-<owner>-<repo>-<n>.state
+if [ "${WATCH_PR_STATE:-0}" = 1 ]; then
+  sig=$(gh pr view "$N" -R "$R" --json state,isDraft --jq '.state+(if .isDraft then "/draft" else "/ready" end)' 2>/dev/null) || exit 1
+  [ -n "$sig" ] || exit 1
+  [ "$sig" = "$(cat "$P.state" 2>/dev/null)" ] && exit 1
+  echo "$sig" > "$P.state"
+  exit 0
+fi
 sig=$(gh pr view "$N" -R "$R" --json state,mergeable,mergeStateStatus,reviewDecision,reviews,comments,statusCheckRollup,headRefOid,labels,isDraft --jq '
   [.statusCheckRollup[]|(.conclusion//.state//"")|ascii_upcase] as $c
   | (if ($c|length)==0 then "none"
