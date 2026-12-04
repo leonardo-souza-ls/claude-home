@@ -18,7 +18,7 @@ cd ~/Projetos/Lawnstarter/brain
 python3 scripts/jira/jira_ticket.py ts-subtask --parent PE-XXXXX --walk done
 # 3. then walk the parent
 python3 scripts/jira/jira_ticket.py walk --issue PE-XXXXX \
-  --path "Ready For QA,In QA,Ready for Staging,In Staging,Ready for Release,Released"
+  --path "Ready for QA,In QA,Ready for Staging,In Staging,Ready for Release,Released"
 # 4. after the production check passes (Done bar: vault How-I-Work/Autonomy.md): Released -> Done (271). Never 101 Closed.
 python3 scripts/jira/jira_ticket.py walk --issue PE-XXXXX --path "Done"
 ```
@@ -36,6 +36,8 @@ A new Bug lands in `Needs Triage`. It is not stuck and the walk is not refused: 
 ## Task ladder
 
 Tasks (e2e and similar) have no Test Strategy gate and no Released. Set Task Type (Other if none fits) and Story Points first (field ids in vault `How-I-Work/Jira.md`), then: `New → Ready for Dev → In Progress → In Review → Done`. `Done` is transition id 41, resolution Done, status then shows `Closed`. For a Task this is the real completion, not the cancel `Closed` (id 101) of Bugs and Stories.
+
+Cancel closes (id 101, with a resolution): `close-duplicate` for a duplicate. `close-wae` (Working as Expected) works only on a ticket whose newest comment is the async-triage auto-close comment. Any other Won't Do or Working as Expected close: evidence comment first, then the Atlassian plugin transition 101 with the resolution.
 
 Inspect available transitions rather than guessing a path:
 ```bash

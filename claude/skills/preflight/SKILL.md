@@ -13,6 +13,7 @@ Run every check, then report once. Do not stop at the first failure. Pass: one l
 | Atlassian plugin signed in | `claude mcp list` shows `plugin:atlassian:atlassian` connected | Leonardo: `/mcp` in a Claude Code session |
 | GitHub | `gh auth status` | Leonardo: `gh auth login` |
 | RAM headroom | `free -g`: available above 6 GB | Wait until it is, then start the worker |
+| Production analytics read (plan has a Segment event or database signal) | One `select 1` through brain `run_query_metric` (needs VPN); else Metabase open and signed in in Chrome (vault `How-I-Work/Analytics-Read-Path.md`) | Leonardo: VPN up, or sign Metabase in (bots never click a Google sign-in) |
 | ls-eng current | `claude plugin list` version against the marketplace | `claude plugin marketplace update lawnstarter-plugins && claude plugin update ls-eng@lawnstarter-plugins` |
 
 Skip a check the planned work does not need (no devbox, no MFA check). Research or Jira-only worker: still run Atlassian and GitHub.

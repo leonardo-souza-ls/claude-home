@@ -56,7 +56,7 @@ gh pr ready <n>                     # drafts are never queued
 gh pr merge <n> --auto --merge      # GitHub merges when it is your turn + checks green
 ```
 
-- **No human approval needed** (verified 2026-11-24): `master` ruleset has `required_approving_review_count: 0`, no required reviewers. Still required: all review threads resolved, required CI checks, "Production rollout gate", "Staging queue". An empty `reviewDecision` is not a blocker; don't stop to ask for a reviewer. Check: `gh api repos/lawnstarter/api.lawnstarter.com/rules/branches/master`.
+- **No human approval needed** (verified 2026-11-24): `master` ruleset has `required_approving_review_count: 0`, no required reviewers. Still required: all review threads resolved, required CI checks, "Production rollout gate", "Staging queue". An empty `reviewDecision` is not a blocker; don't stop to ask for a reviewer. All checks green, `mergeStateStatus` BLOCKED and no "Staging queue" check on the PR: it is not queued yet, turn auto-merge on. Check: `gh api repos/lawnstarter/api.lawnstarter.com/rules/branches/master`.
 
 - The PR's **"Staging queue"** check shows your place in line. Board: `#api-staging` (`C09MNNK3737`), CloudOps Bot post `Now: … · Line: …`.
 - Leave the line: turn auto-merge off or convert to draft. Drafts are never queued. If the head PR does not merge within 30 min of its turn (checks still red), the queue requeues it and moves on.
@@ -71,7 +71,7 @@ gh pr merge <n> --auto --merge      # GitHub merges when it is your turn + check
 
 ### Check staging before production (any repo with an auto-merge train)
 
-The train merges when its required checks pass: `Staging release completed`, `Deploy hold`, `Production rollout gate` (same three on api, signup-api, sales-platform, admin, customer-platforms). Label `deploy-hold` on the **train PR** fails the `Deploy hold` check on purpose (expected, never report it as a failure), so production waits. Remove the label and the train merges on its own in 1 to 3 min. Seen working: api train 32869 (2026-11-25), sales-platform train 1676 (2026-11-24, held 44 min).
+The train merges when its required checks pass: `Staging release completed`, `Deploy hold`, `Production rollout gate` (same three on api, signup-api, sales-platform, admin, customer-platforms). Label `deploy-hold` on the **train PR** fails the `Deploy hold` check on purpose (expected, never report it as a failure), so production waits. Remove the label and the train merges on its own in 1 to 10 min; `mergeStateStatus` reads BLOCKED with all checks green until it does. Seen working: api train 32869 (2026-11-25), sales-platform train 1676 (2026-11-24, held 44 min).
 
 ```bash
 R=lawnstarter/<repo>
@@ -79,10 +79,12 @@ R=lawnstarter/<repo>
 T=$(gh pr list --repo $R --state open --base deployed --json number --jq '.[0].number')
 gh pr edit $T --repo $R --add-label deploy-hold            # production waits
 # wait for the staging deploy of your merge SHA (gh run list --branch master), then run the staging check
-gh pr edit $T --repo $R --remove-label deploy-hold         # on pass: train goes on its own
+gh pr edit $T --repo $R --remove-label deploy-hold         # on pass, and only when every check but Deploy hold is success (none pending): train goes on its own
 ```
 
 - Add the label fast: the shortest trains merge in under 3 min (admin).
+- A pending required check when the hold comes off lets a foreign merge join the train and restart its CI: put the hold back.
+- A train already on a `deploy-hold` you did not set (another run sets it under the same account): do not merge into it and never remove that hold. Wait for it to merge.
 - api only: also `staging-check` on your merged PR, so the Staging queue keeps staging on your commit. Remove it with the hold.
 - On fail: keep `deploy-hold`, tell Leonardo. The train carries every commit merged since the last one, so do not hold it longer than the check needs.
 - Check a repo yourself: `gh api repos/lawnstarter/<repo>/issues/<train>/timeline --jq '.[] | select(.event|test("auto_merge|merged|labeled")) | "\(.created_at) \(.event) \(.label.name // "") \(.actor.login)"'`.
@@ -98,6 +100,8 @@ Before merging a feature PR to `master`, staging must be free on BOTH layers:
    ```
    Non-empty ⇒ **wait** (it clears itself in minutes now that trains auto-merge; an older open train is held or red). Empty ⇒ free.
 2. **Human layer** (`customer-platforms` only) — someone may hold the env via the `/ls_queue` bot (`Lawnstarter SlackBot v2`) in `#customer-platform-staging`. Check for a **Holder**; the channel topic also shows it. Claim is `/ls_queue ack` within 5 min of being next up; releasing hands off to **Next up**. Other repos may join the queue later; re-check `#pe` announcements before trusting this row. No `master -> deployed` train open: skip the `/ls_queue` turn and merge the PR once green and verified (no ask to Leonardo).
+
+After `update-branch`, `mergeStateStatus` can read BLOCKED with every check success and no review needed: `gh pr merge` goes through, do not stop on it.
 
 Also confirm no CI is mid-flight on the PR itself (`gh pr checks <n>` ⇒ zero `pending`). Merging a train to `deployed` re-triggers `Build and Deploy` across every open PR branch, so a wave of running jobs right after someone else's train lands is normal — wait it out.
 

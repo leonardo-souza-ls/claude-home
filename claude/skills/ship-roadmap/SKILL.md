@@ -40,7 +40,7 @@ Dropped tickets never appear again: not in the plan, status, reports or messages
 
 ## 2. Triage (read only)
 
-Group tickets by repo (Component field, else a guess from the summary; a wrong group is fine, the worker reports the true repo). One worker per group on brain main, all at once. No code, no Jira writes. One verdict per ticket:
+Group tickets by repo (Component field, else a guess from the summary; a wrong group is fine, the worker reports the true repo). One worker per group on brain main, all at once. No code, no Jira writes. Each worker first reads `Repo-Notes/<repo>.md`: service names, what the repo emits and its proof traps come from there, not from the ticket. One verdict per ticket:
 
 | Verdict | When | Then |
 |---|---|---|
@@ -66,15 +66,15 @@ One ticket = four stages, each a fresh worker (`Orchestration.md` "Where chats a
 
 | Stage | Worker does | Ends when |
 |---|---|---|
-| A. Build | `/ls-eng:work <KEY>` (run by path, `Orchestration.md` worker spec template) to a ready PR (not draft): committed, pushed, CI green, review threads resolved | PR ready |
-| B. QA | `ls-eng:runbook-create` then `ls-eng:runbook-execute` on the PR devbox, fixed answers from `Testing.md`. Evidence files on the ticket. Gaps: skill `staging-qa` | Evidence attached |
+| A. Build | `/ls-eng:work <KEY>` (run by path, `Orchestration.md` worker spec template) to a ready PR (not draft): committed, pushed, CI green, review threads resolved. Playbook does not fit the worker: lean path (same template) | PR ready |
+| B. QA | `ls-eng:runbook-create` then `ls-eng:runbook-execute` on the PR devbox, fixed answers from `Testing.md`. Evidence files on the ticket. Gaps, or runbook skills do not fit the worker: skill `staging-qa` | Evidence attached |
 | C. Train (one per repo per wave) | Below | Train merged, or 15 min passed |
 | D. Released | Jira to Released once the train merged (`jira-flow`). The ticket leaves the run here: not in progress, not in the wave count | Released |
 
 Stage C, one train for all of a repo's ready PRs in the wave:
-1. Skill `ship-pr`: release path not stuck (list below), then merge the first PR and put `deploy-hold` on the train at once. Merge the repo's other ready PRs; the open train takes them. `api.lawnstarter.com`: each PR takes its own Staging queue turn, the held train collects them (not yet proven: confirm the train lists every merge). `com.lawnstarter.pros`: no train, merge is production, one PR at a time.
+1. Skill `ship-pr`: release path not stuck (list below), then merge the first PR, put `deploy-hold` on the train at once and write the train in the plan Trains table. Merge the repo's other ready PRs; the open train takes them. `api.lawnstarter.com`: each PR takes its own Staging queue turn, the held train collects them (not yet proven: confirm the train lists every merge). `com.lawnstarter.pros`: no train, merge is production, one PR at a time.
 2. One staging check that covers every written Test Strategy row of every ticket on the train (runbook with `Use Staging`).
-3. Full pass (every written row passed, every train check reads success, the train holds only our commits): the worker removes the hold itself, watches the train up to 15 min and says in its report that it released (`Autonomy.md` release precedent). Failed or partial row, or a commit that is not ours: the hold stays, the worker reports, Maestro asks Juiz and sends the answer to the same worker (`orchestration send --to dispatch:<id>`). Releasing on a partial check is Leonardo's call: Owner list. `deploy-fix` label when the release gate needs it.
+3. Full pass (every written row passed, every train check but `Deploy hold` reads success with none pending, the train holds only this run's commits): the worker removes the hold itself, watches the train up to 15 min and says in its report that it released (`Autonomy.md` release precedent). Failed or partial row, or a commit that is not ours: the hold stays, the worker reports, Maestro asks Juiz and sends the answer to the same worker (`orchestration send --to dispatch:<id>`). Releasing on a partial check is Leonardo's call: Owner list. `deploy-fix` label when the release gate needs it.
 
 `mobile-not-run` ticket, or a shared-module change that reaches the app by OTA: stage B is the Jira walk plus CI evidence. The gate is stage C: after the staging OTA is out (`Repo-Notes/<repo>.md`), re-run the train's app e2e shards that cover the touched flow, plus one staging data read that shows the change.
 
@@ -83,7 +83,7 @@ Every stage B and C spec names the exact hosts and says: "typing the e2e test cu
 Wakes: Maestro creates each one with `--runs-in chat:<run chat id>` (id from `orca bot chats`; plain `chat` fires in Home Chat) and names it on its item.
 - Train blocked longer than the worker's 15 min: `orca automations watch-pr` where the Orca GitHub app reaches the repo (`Orchestration.md` machine notes), else a `--once --by` automation every 15 min that reads the PR with `gh`.
 - Production validation re-check: `--once --by <time>`.
-- Daily resume: one automation, made when wave 1 starts, removed at step 8. Each day starts with step 0, then "Resume" above.
+- Daily resume: one automation, made when wave 1 starts, removed at step 8. Its prompt names only the `plan.md` path, never a handoff note (those are deleted on pickup). Each day starts with step 0, then "Resume" above.
 - Vigia watches: the ask names the run chat id to report to.
 
 After each stage report, Maestro sends Escriba that stage block as one capture.
@@ -91,9 +91,9 @@ After each stage report, Maestro sends Escriba that stage block as one capture.
 `deploy-hold` turns the train's `Deploy hold` check red on purpose. It is not a failure: never report it as one.
 
 Release path stuck (check before merge):
-- Train on `deploy-hold` set by someone else, or a red train check: not ours to clear. Ticket waits, Owner list.
+- Train on a `deploy-hold` this run did not set (no row in the plan Trains table; another Maestro stream sets it under Leonardo's account too), or a red train check: not ours to clear, and no merge into it. Wait for that train to merge, then merge. Still held after a day: Owner list.
 - `/ls_queue` holder but no open train (customer-platforms): merge, per precedent.
-- Commit type that cuts no release: fix the PR title or `--subject` before merge. Already merged: a small `fix:` commit, or the library release step in `Repo-Notes`.
+- Commit type that cuts no release: pass `--subject` at merge (skill `ship-pr`); the PR title stays as the repo asks. Already merged: a small `fix:` commit, or the library release step in `Repo-Notes`.
 - Deploy job of a merged train died on infra: rerun the failed job once. Second failure: Owner list with the run link. Never merge the next train on top.
 
 Production validation is not a stage. It starts only after every Work ticket is Released or parked (step 8), so it never holds a wave, a train or a deploy.
@@ -118,7 +118,11 @@ None by default. Only when the run cannot move without that person and no bot ca
 
 ## 8. Close
 
-- Production validation, after all tickets are Released: one worker per repo reads the Done bar signal (`Autonomy.md`: signal seen, rare failure, low season, app version rollout) and moves each met ticket to Done, comment names the number and date. Not met: one read next morning, then Juiz. Longer checks are post-launch follow-ups. Reach is a trend over the reads.
+- Production validation, after all tickets are Released: one worker per repo reads the Done bar signal (`Autonomy.md`: signal seen, rare failure, gain not measurable, low season, app version rollout) and moves each met ticket to Done, comment names the number and date. Not met, decide at once:
+  - Signal will exist by tomorrow (the plan's daily counts say so): one read next morning, then Done under the fitting Done bar line whatever it reads. No second re-check.
+  - Signal cannot be read (no read path today, rare, low reach): Done now under the fitting Done bar line. The comment says what was read and what was not.
+  - Flag ticket whose events cannot be read: closes on the flag state in production (change request published, flag reads ON) plus the plan's fallback signal. Event counts become a post-launch follow-up.
+  Longer checks are post-launch follow-ups. Reach is a trend over the reads.
 
 - Tickets share an epic: end-of-run Epic runbook on staging (`ls-eng:runbook-create` then `-execute` with the epic key).
 - Close package to Escriba (shape in the template), before any note is deleted.
