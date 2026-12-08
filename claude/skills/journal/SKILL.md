@@ -15,7 +15,7 @@ Create an end-of-day journal note in the Obsidian vault. Mine today's Claude ses
 | Vault journal folder | `~/Projetos/Lawnstarter/home/vault/Journal/` |
 | Evidence log | `~/Projetos/Lawnstarter/home/vault/Evidences/evidence-log.md` |
 | Day log (optional, may not exist) | `~/Projetos/Lawnstarter/home/vault/Journal/day-log/{date}.md` |
-| Transcripts | `~/.claude/projects/*/*.jsonl` |
+| Transcripts | `${CLAUDE_CONFIG_DIR:-~/.claude}/projects/*/*.jsonl` |
 | Follow-ups note | `~/Projetos/Lawnstarter/home/vault/Quick Notes/Follow Ups.md` |
 
 ## Step 1 — Resolve the date
@@ -28,7 +28,7 @@ Set `DATE` (YYYY-MM-DD) and `NEXT` (the day after, for the find window).
 ## Step 2 — Find the day's sessions
 
 ```bash
-find ~/.claude/projects/ -name '*.jsonl' -not -path '*/subagents/*' \
+find "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects/" -name '*.jsonl' -not -path '*/subagents/*' \
   -newermt {DATE} ! -newermt {NEXT} -printf '%s %p\n' | sort -rn
 ```
 

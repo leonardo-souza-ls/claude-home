@@ -23,7 +23,7 @@ Traps:
   Use a fresh URL variant or clear the cache (firefox-tricks.md) before "after" screenshots.
 - Signup-web cart: create one by walking Mowing -> contact-info (address autocomplete: set input value, wait 2.5 s,
   click the suggestion by `elementFromPoint` below the input) -> Continue. URL becomes `/cart/<hashId>/scheduling`.
-- Logins for Sales Tool / Admin staging: `~/.claude/CLAUDE.md`. Devbox (`pe-XXXXX` namespaces) is a different flow:
+- Logins for Sales Tool / Admin staging: skill `staging-login`. Devbox (`pe-XXXXX` namespaces) is a different flow:
   personal `devbox-admin-login` skill in `brain/.claude/skills/`.
 
 Deploy status commands:

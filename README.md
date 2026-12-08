@@ -125,7 +125,7 @@ grep -rlE '/home/leonardo|Projetos/Lawnstarter/home' . --exclude-dir=.git
 cp ~/Projetos/Lawnstarter/home/claude/CLAUDE.md ~/.claude/CLAUDE.md
 ```
 
-Edit the title, the hard rules you do not want, and drop the `@~/.claude/RTK.md` line unless you use RTK.
+Edit the title, the hard rules you do not want, and drop the `@~/.claude-ls/RTK.md` line (or point it at your own config folder) unless you use RTK.
 
 ### 4. Skills and hooks
 

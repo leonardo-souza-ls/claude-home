@@ -17,7 +17,7 @@ Rules that never bend:
 - Say plainly what could NOT be tested and why. A finding that the fix cannot fire is a result, not a failure of the QA.
 - Never change ticket status by hand unless asked (the runbook path moves it to In QA itself). Never press QA/Observability buttons in Slack.
 - Never use Atlassian MCP `add_jira_comment` for the report. It posts markup as raw text. Use the brain CLI (step 8).
-- Staging logins: `~/.claude/CLAUDE.md` has them. Never ask.
+- Staging logins: skill `staging-login`. Never ask.
 - Needs a logged-in third-party console (Cloudflare, Datadog, Sentry, GitHub, Flagsmith, Metabase) that no MCP covers, or where the MCP falls short? Use the Chrome MCP. Leonardo's Chrome is already signed in with his Google account. Read only: screenshot the evidence, never log out or change settings there.
 - Brain root: `/home/leonardo/Projetos/Lawnstarter/brain`. Repos: `/home/leonardo/Projetos/Lawnstarter/<repo>`.
 
