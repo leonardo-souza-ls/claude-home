@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+# ls-flip-claude: Claude cutover. ~/.claude (today the LawnStarter account) moves to ~/.claude-ls,
+# and a fresh, empty ~/.claude becomes the personal Claude.
+#
+# Run from a plain terminal (not Orca) with Orca and every Claude session closed:
+#   ~/Projetos/Lawnstarter/home/bin/ls-flip-claude            # flip
+#   ~/Projetos/Lawnstarter/home/bin/ls-flip-claude --rollback # undo the flip
+# Usually run through ls-finalize.sh: it also sets the Orca Claude command and runs the checks.
+#
+# Facts this relies on (checked in Claude Code 2.1.337):
+#   - With CLAUDE_CONFIG_DIR set, Claude Code reads settings from $CLAUDE_CONFIG_DIR/settings.json
+#     and the global config from $CLAUDE_CONFIG_DIR/.claude.json (not ~/.claude.json).
+#   - settings.json "env" wins over the process env, so the gateway goes into the LS settings.json.
+# Rule: ~/Projetos/Lawnstarter/home/vault/How-I-Work/Machine-Separation.md
+set -euo pipefail
+
+LS="$HOME/.claude-ls"
+PERS="$HOME/.claude"
+LSHOME="$HOME/Projetos/Lawnstarter/home"
+STATE="$LSHOME/state"
+GW="$HOME/.config/lawnstarter/ai-gateway.sh"
+BK_ROOT="$LSHOME/work"
+SHIM="$LSHOME/shim/claude"
+ORCA_DB="$HOME/.config/orca/profiles/local-default/profile-state.db"
+
+die() { echo "ls-flip-claude: $*" >&2; exit 1; }
+
+claude_running() {
+  local p exe
+  for p in /proc/[0-9]*; do
+    exe=$(readlink "$p/exe" 2>/dev/null) || continue
+    case "$exe" in "$HOME/.local/share/claude/versions/"*|*/bin/claude) echo "${p#/proc/}"; return 0 ;; esac
+  done
+  pgrep -x claude >/dev/null 2>&1 && { pgrep -x claude | head -1; return 0; }
+  return 1
+}
+
+guard() {
+  local pid
+  if pid=$(claude_running); then die "a claude process is running (pid $pid). Close Orca and every Claude session, then retry."; fi
+  if pgrep -f '/orca-ide( |$)' >/dev/null 2>&1; then die "Orca is running. Close it, then retry from a plain terminal."; fi
+}
+
+# Transition helpers that only exist while ~/.claude is still LS (see step 6 of the flip task).
+transition_links=("$HOME/.aws/config" "$HOME/.aws/credentials" "$HOME/.kube/config" "$HOME/.tsh" "$HOME/.docker/config.json" "$HOME/.local/bin/gh")
+
+flip() {
+  guard
+  [ -e "$LS" ] && die "$LS already exists. Already flipped? Use --rollback first."
+  [ -d "$PERS" ] || die "$PERS not found"
+  [ -f "$HOME/.claude.json" ] || die "$HOME/.claude.json not found"
+  [ -r "$GW" ] || die "$GW not found. Run brain/scripts/ensure-ai-gateway.sh first (with CLAUDE_CONFIG_DIR=$LS)."
+  command -v jq >/dev/null || die "jq required"
+
+  local bk; bk="$BK_ROOT/flip-claude-$(date +%Y%m%d-%H%M%S)"
+  mkdir -p "$bk"; chmod 700 "$bk"
+  cp -a "$HOME/.bashrc" "$bk/bashrc"
+  cp -a "$PERS/settings.json" "$bk/settings.json"
+  for f in installed_plugins.json known_marketplaces.json; do
+    [ -f "$PERS/plugins/$f" ] && cp -a "$PERS/plugins/$f" "$bk/$f"
+  done
+  for l in "${transition_links[@]}"; do
+    [ -L "$l" ] && printf '%s\t%s\n' "$l" "$(readlink "$l")" >> "$bk/transition-links.tsv"
+  done
+  echo "$bk" > "$STATE/.last-claude-flip"
+  echo "backup: $bk"
+
+  # 1. Move the LS Claude out of the default location.
+  mv "$PERS" "$LS"
+  mv "$HOME/.claude.json" "$LS/.claude.json"
+
+  # 2. Absolute ~/.claude/ paths inside the LS config now point at ~/.claude-ls/.
+  local f
+  for f in "$LS/settings.json" "$LS/plugins/installed_plugins.json" "$LS/plugins/known_marketplaces.json"; do
+    [ -f "$f" ] && sed -i "s#$HOME/\.claude/#$LS/#g" "$f"
+  done
+  # Skill links written with an absolute ~/.claude target.
+  find "$LS" -maxdepth 3 -type l -lname "$HOME/.claude/*" | while read -r l; do
+    ln -sfn "$(readlink "$l" | sed "s#^$HOME/\.claude/#$LS/#")" "$l"
+  done
+
+  # 3. LS traffic goes straight to the LawnStarter AI gateway (billed to LS), not the caveman proxy.
+  local url key cf_id cf_secret hdr tmp
+  eval "$(grep -E '^__lsg_(url|key|cf_id|cf_secret)=' "$GW")"
+  url=${__lsg_url:-}; key=${__lsg_key:-}; cf_id=${__lsg_cf_id:-}; cf_secret=${__lsg_cf_secret:-}
+  [ -n "$url" ] && [ -n "$key" ] || die "no gateway url/key in $GW (LS config already moved: run --rollback)"
+  hdr="x-litellm-api-key: $key"
+  [ -n "$cf_id" ] && hdr="$hdr
+CF-Access-Client-Id: $cf_id
+CF-Access-Client-Secret: $cf_secret"
+  tmp=$(mktemp)
+  jq --arg gw "$url" --arg hdr "$hdr" '
+    .env = ((.env // {}) + {ANTHROPIC_BASE_URL: $gw, ANTHROPIC_CUSTOM_HEADERS: $hdr, ENABLE_TOOL_SEARCH: "true"})
+    | del(.env._CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL)' "$LS/settings.json" > "$tmp"
+  mv "$tmp" "$LS/settings.json"; chmod 600 "$LS/settings.json"
+  # brain/scripts/reset-ai-gateway.sh cleans every settings.json listed here.
+  grep -qxF "$LS/settings.json" "$HOME/.config/lawnstarter/ai-gateway.settings" 2>/dev/null \
+    || printf '%s\n' "$LS/settings.json" >> "$HOME/.config/lawnstarter/ai-gateway.settings"
+
+  # 4. Empty personal Claude: no LS links, no gateway, no ls-eng.
+  mkdir -p "$PERS"; chmod 700 "$PERS"
+  printf '{}\n' > "$PERS/settings.json"
+
+  # 5. Drop the transition helpers: LS state is reached only through ls-env.sh now.
+  #    ls-finalize.sh passes --keep-transition and does this step itself.
+  if [ "$KEEP_TRANSITION" != 1 ]; then
+    for l in "${transition_links[@]}"; do [ -L "$l" ] && rm "$l"; done
+    python3 - "$HOME/.bashrc" <<'EOF'
+import re, sys
+p = sys.argv[1]; s = open(p).read()
+s = re.sub(r'# >>> ls-transition >>>.*?# <<< ls-transition <<<\n', '', s, flags=re.S)
+open(p, 'w').write(s)
+EOF
+  fi
+
+  touch "$LS/.flipped"
+
+  local override=""
+  [ -f "$ORCA_DB" ] && override=$(sqlite3 "file:$ORCA_DB?mode=ro" "select payload from profile_state_documents where domain='settings'" 2>/dev/null \
+    | jq -r '.agentCmdOverrides.claude // ""' 2>/dev/null || true)
+
+  cat <<EOF
+
+Flipped. ~/.claude-ls = LawnStarter Claude, ~/.claude = personal (empty).
+
+Next steps:
+1. Open a NEW terminal in ~ and run: claude
+   Log in with the PERSONAL account. Reinstall the personal plugins you want (caveman, plannotator, ...).
+   Check: /status shows the personal account, no LawnStarter gateway.
+2. In Orca: Settings > Agents > Claude > Command = $SHIM
+   (current value: '${override:-<empty>}'). Orca starts Claude by absolute path; this makes every
+   Orca Claude agent pass through the shim, which picks LS or personal by folder.
+3. Open Orca. In an LS folder (e.g. ~/Projetos/Lawnstarter/brain) start Claude and check /status:
+   account = LawnStarter, base URL = $url. The status line shows "Lawnstarter gw".
+4. Same check from ~/.orca/bots/maestro. A wrong account: run '$0 --rollback'.
+EOF
+}
+
+rollback() {
+  guard
+  [ -d "$LS" ] || die "$LS not found: nothing to roll back"
+  local bk; bk=$(cat "$STATE/.last-claude-flip" 2>/dev/null || true)
+  [ -n "$bk" ] && [ -d "$bk" ] || die "backup dir not found (see $STATE/.last-claude-flip)"
+  if [ -e "$PERS" ]; then
+    local keep; keep="$HOME/.claude-personal-$(date +%Y%m%d-%H%M%S)"
+    mv "$PERS" "$keep"; echo "personal Claude kept at $keep"
+    [ -f "$HOME/.claude.json" ] && mv "$HOME/.claude.json" "$keep/.claude.json.home"
+  fi
+  rm -f "$LS/.flipped"
+  mv "$LS/.claude.json" "$HOME/.claude.json"
+  mv "$LS" "$PERS"
+  cp -a "$bk/settings.json" "$PERS/settings.json"
+  for f in installed_plugins.json known_marketplaces.json; do
+    [ -f "$bk/$f" ] && cp -a "$bk/$f" "$PERS/plugins/$f"
+  done
+  find "$PERS" -maxdepth 3 -type l -lname "$LS/*" | while read -r l; do
+    ln -sfn "$(readlink "$l" | sed "s#^$LS/#$PERS/#")" "$l"
+  done
+  cp -a "$bk/bashrc" "$HOME/.bashrc"
+  if [ -f "$bk/transition-links.tsv" ]; then
+    while IFS=$'\t' read -r l t; do [ -e "$l" ] || ln -sfn "$t" "$l"; done < "$bk/transition-links.tsv"
+  fi
+  sed -i "\#^$LS/settings.json\$#d" "$HOME/.config/lawnstarter/ai-gateway.settings" 2>/dev/null || true
+  echo "Rolled back: ~/.claude is the LawnStarter Claude again. In Orca, clear Settings > Agents > Claude > Command if you set it."
+}
+
+KEEP_TRANSITION=0
+case "${1:-}" in
+  "") flip ;;
+  --keep-transition) KEEP_TRANSITION=1; flip ;;
+  --rollback) rollback ;;
+  -h|--help) sed -n '2,13p' "$0" ;;
+  *) die "usage: $0 [--rollback]" ;;
+esac

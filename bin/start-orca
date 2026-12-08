@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Open TSH app proxies in their own Orca sidebar workspace ("TSH proxies").
+# Usage: start-orca            # build grid (skip if already running)
+#        start-orca --restart  # kill existing proxies, rebuild grid
+#        start-orca --stop     # kill existing proxies
+set -euo pipefail
+
+# LawnStarter Teleport lives in the LS state dir (home/env/ls-env.sh). Works from any folder.
+# shellcheck disable=SC1091
+. "$HOME/Projetos/Lawnstarter/home/env/ls-env.sh"
+
+# Orca CLI. Never bare `orca` outside Orca terminals (GNOME screen reader).
+ORCA="${ORCA_CLI_COMMAND:-orca-ide}"
+
+# Folder workspace in Orca sidebar, inside "Lawnstarter" group (set up in UI).
+TSH_DIR="$HOME/Projetos/Lawnstarter/tsh-proxies"
+WORKSPACE="path:$TSH_DIR"
+
+proxies=(
+  "flagsmith:8091"
+  "github-copilot:8086"
+  "github-api:8087"
+  "braze-lawnstarter:8089"
+  "slack:8088"
+  "anthropic:8080"
+)
+
+orca() { "$ORCA" "$@" --json; }
+
+# ============================================================
+# Check TSH workspace exists in Orca
+# ============================================================
+
+if ! orca worktree show --worktree "$WORKSPACE" | jq -e '.ok' > /dev/null; then
+  echo "Orca has no workspace for $TSH_DIR." >&2
+  echo "Add it in the Orca UI as a folder (Lawnstarter group), then re-run." >&2
+  exit 1
+fi
+
+# ============================================================
+# Skip or restart if proxies already running
+# ============================================================
+
+# Proxy panes are titled "app:port"; ignore other shells in the workspace.
+PROXY_HANDLES=$(orca terminal list --worktree "$WORKSPACE" \
+  | jq -r '.result.terminals[] | select(.title | test("^[a-z-]+:[0-9]+$")) | .handle')
+RUNNING=$(grep -c . <<< "$PROXY_HANDLES" || true)
+
+if [[ "${1:-}" == "--stop" ]]; then
+  while read -r handle; do
+    [[ -n "$handle" ]] && orca terminal close --terminal "$handle" > /dev/null
+  done <<< "$PROXY_HANDLES"
+  echo "Stopped $RUNNING proxy panes."
+  exit 0
+fi
+
+if (( RUNNING > 0 )); then
+  if [[ "${1:-}" != "--restart" ]]; then
+    echo "TSH proxies already running ($RUNNING panes). Use --restart to rebuild."
+    exit 0
+  fi
+  echo "Closing $RUNNING proxy panes..."
+  while read -r handle; do
+    orca terminal close --terminal "$handle" > /dev/null
+  done <<< "$PROXY_HANDLES"
+fi
+
+# ============================================================
+# Layout (one tab, 6 panes)
+#
+#   ┌───────────────┬───────────────┐
+#   │ 0             │ 1             │
+#   ├───────────────┼───────────────┤
+#   │ 2             │ 3             │
+#   ├───────────────┼───────────────┤
+#   │ 4             │ 5             │
+#   └───────────────┴───────────────┘
+# ============================================================
+
+# Pane title via OSC escape (Orca has no per-pane rename).
+# flock: parallel `tsh apps login` race on $TELEPORT_HOME/keys and fail.
+# Panes get TELEPORT_HOME explicitly so they never fall back to ~/.tsh.
+entry() {
+  local app port
+  IFS=: read -r app port <<< "${proxies[$1]}"
+  printf 'printf "\\033]0;%s\\007"; export TELEPORT_HOME=%q; flock "$TELEPORT_HOME/.orca-login.lock" tsh apps login %s && tsh proxy app %s --port %s' \
+    "$app:$port" "$TELEPORT_HOME" "$app" "$app" "$port"
+}
+
+split() { # handle direction index
+  orca terminal split --terminal "$1" --direction "$2" --command "$(entry "$3")" \
+    | jq -r '.result.split.handle'
+}
+
+echo "Creating TSH tab..."
+LEFT_TOP=$(orca terminal create --worktree "$WORKSPACE" --title "TSH" --command "$(entry 0)" \
+  | jq -r '.result.terminal.handle')
+
+RIGHT_TOP=$(split "$LEFT_TOP" horizontal 1)
+LEFT_MID=$(split "$LEFT_TOP" vertical 2)
+RIGHT_MID=$(split "$RIGHT_TOP" vertical 3)
+split "$LEFT_MID" vertical 4 > /dev/null
+split "$RIGHT_MID" vertical 5 > /dev/null
+
+orca worktree set --worktree "$WORKSPACE" \
+  --comment "proxies started $(date +%H:%M)" > /dev/null
+
+echo "TSH proxies ready in Orca sidebar."

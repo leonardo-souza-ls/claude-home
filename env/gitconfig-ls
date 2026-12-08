@@ -1,0 +1,7 @@
+# LawnStarter git identity. Loaded by includeIf "gitdir:~/Projetos/Lawnstarter/" in ~/.gitconfig
+# (Orca worktrees match too: their gitdir lives in the main repo's .git/worktrees).
+# LS GitHub orgs use the LS key (ssh Host github-ls): see the url rules in ~/.gitconfig.
+# Rule: ~/Projetos/Lawnstarter/home/vault/How-I-Work/Machine-Separation.md
+[user]
+	name = Leonardo Souza
+	email = leonardo.souza@lawnstarter.com

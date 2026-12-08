@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Safe jest run: cap workers + hard RAM limit (kernel kills the run, not the desktop). LS scope only (PATH from home/env/ls-env.sh).
+exec systemd-run --user --scope --quiet -p MemoryMax=8G -p MemorySwapMax=0 \
+  env NODE_OPTIONS=--max-old-space-size=2048 \
+  npx jest --maxWorkers=2 --workerIdleMemoryLimit=1G "$@"

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Safe artisan test: host PHP lacks mbstring/pdo_sqlite; run in api base image, 8GB cap. LS scope only (PATH from home/env/ls-env.sh).
+exec docker run --rm --memory=8g --memory-swap=8g -v "$PWD":/var/www/app -w /var/www/app \
+  lawnstarter/api-base-8.5-cli:local \
+  php -d memory_limit=1G artisan test --parallel --processes=4 --no-coverage "$@"

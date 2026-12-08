@@ -1,0 +1,39 @@
+#!/bin/sh
+# cwd shim: this dir is first in PATH; each tool name here is a symlink to this file.
+# In LS scope: load home/env/ls-env.sh. Out of scope: drop every LS var, load the personal env.
+# Then exec the next real binary in PATH. Rule: vault How-I-Work/Machine-Separation.md
+self="$HOME/Projetos/Lawnstarter/home/shim/ls-shim"
+name=$(basename "$0")
+envd="$HOME/Projetos/Lawnstarter/home/env"
+. "$envd/ls-scope.sh"
+if ls_in_scope; then
+  . "$envd/ls-env.sh"
+else
+  for v in $(sed -n 's/^[[:space:]]*export \([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' "$envd/ls-env.sh"); do
+    case $v in
+      PATH|NODE_OPTIONS) ;;
+      # keep a Claude dir or endpoint someone else set (Orca managed accounts); drop only the LS ones
+      CLAUDE_CONFIG_DIR) [ "${CLAUDE_CONFIG_DIR:-}" = "$HOME/.claude-ls" ] && unset CLAUDE_CONFIG_DIR ;;
+      ANTHROPIC_BASE_URL|ANTHROPIC_CUSTOM_HEADERS|ENABLE_TOOL_SEARCH) ;;
+      *) unset "$v" ;;
+    esac
+  done
+  case "${ANTHROPIC_BASE_URL:-}" in
+    *aigw.lawnstarter.com*) unset ANTHROPIC_BASE_URL ANTHROPIC_CUSTOM_HEADERS ENABLE_TOOL_SEARCH ;;
+  esac
+  p="$HOME/Projetos/Pessoal/home/env/personal-env.sh"
+  [ -r "$p" ] && . "$p"
+  # eas without a personal EXPO_TOKEN falls back to the LS login in ~/.expo: refuse.
+  case $name in eas|npm|npx|yarn|pnpm) [ -z "$EXPO_TOKEN" ] &&
+    for a in "$name" "$@"; do
+      case "$a" in eas|eas-cli|eas-cli@*) echo "eas: personal EXPO_TOKEN missing (see $p)" >&2; exit 1 ;; esac
+    done ;;
+  esac
+fi
+old_ifs=$IFS; IFS=:
+for d in $PATH; do
+  [ -z "$d" ] && continue
+  # skip every link to this shim (shim dir, transition links elsewhere)
+  if [ -x "$d/$name" ] && [ ! -d "$d/$name" ] && [ ! "$d/$name" -ef "$self" ]; then IFS=$old_ifs; exec "$d/$name" "$@"; fi
+done
+echo "$name: real binary not found in PATH" >&2; exit 127

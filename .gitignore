@@ -3,3 +3,5 @@ work/
 vault/
 brief/data/
 __pycache__/
+env/ls-env.sh
+state/
