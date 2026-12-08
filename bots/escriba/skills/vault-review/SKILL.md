@@ -17,7 +17,7 @@ Vault: `~/Projetos/Lawnstarter/home/vault/`. Goal: short notes, one fact in one 
 ## Steps
 
 1. Backup first when more than 3 notes will change: `tar czf ~/Projetos/Lawnstarter/home/work/vault-backup-<date>.tgz --exclude=vault/Secrets --exclude=vault/.obsidian vault`. Keep the last 3.
-2. Duplicates: the same fact in two notes. Keep it in the note the Map names for it, link from the other with `[[Note]]`. A fact already in `~/.claude/CLAUDE.md` or a personal skill is not repeated in the vault: point to it.
+2. Duplicates: the same fact in two notes. Keep it in the note the Map names for it, link from the other with `[[Note]]`. A fact already in `~/.claude-ls/CLAUDE.md` or a personal skill is not repeated in the vault: point to it.
 3. Too specific: a rule or gotcha that names a ticket, PR, session, date or person of the case it came from. Rewrite it as the general rule. Drop "verified on", "seen in", corrections of older text and other history. Ticket keys stay only in `Tickets/`, active `Projects/` state and `Quick Notes/Follow Ups.md`.
 4. New gotcha for a repo: one line in `How-I-Work/Repo-Notes/<repo>.md`. No new file per incident.
 5. Tickets in `Tickets/` whose tickets are all Done (Released alone is not enough): move lasting facts to `Projects/`, `Decisions/` or the repo note, open items to `Follow Ups.md`, then delete the note.
