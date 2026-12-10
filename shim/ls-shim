@@ -8,6 +8,10 @@ envd="$HOME/Projetos/Lawnstarter/home/env"
 . "$envd/ls-scope.sh"
 if ls_in_scope; then
   . "$envd/ls-env.sh"
+  # Orca session start (stream-json) needs --chrome for Chrome MCP. Vault How-I-Work/Tools.md
+  if [ "$name" = claude ] && [ "${CLAUDE_CODE_ENTRYPOINT:-}" = orca ]; then
+    case " $* " in *" --chrome "*|*" --no-chrome "*) ;; *stream-json*) set -- --chrome "$@" ;; esac
+  fi
 else
   for v in $(sed -n 's/^[[:space:]]*export \([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' "$envd/ls-env.sh"); do
     case $v in
