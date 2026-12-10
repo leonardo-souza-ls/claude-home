@@ -143,7 +143,7 @@ def validate(d, daily=True):
         if x.get('kind') not in KIND:
             _err(errs, p + '.kind', 'must be one of ' + ','.join(sorted(KIND)))
         _str(errs, p + '.title', x.get('title'))
-        _link(errs, p + '.link', x.get('link'), True)
+        _link(errs, p + '.link', x.get("link"))
         _str(errs, p + '.note', x.get('note'), required=False, empty_ok=True)
     for p, e in _list(errs, 'today.inFlight', t.get('inFlight')):
         _str(errs, p + '.epic', e.get('epic'))
