@@ -20,6 +20,19 @@ if [ "${WATCH_PR_STATE:-0}" = 1 ]; then
   echo "$sig" > "$P.state"
   exit 0
 fi
+# WATCH_PR_DENY='<extended regex>': wake only when a new head commit leaves a PR diff that matches (a secret pushed, say).
+# The regex runs on lines 'file:<path>' (each changed file) and '+<text>' (each added line),
+# e.g. '^file:(.*/)?private-key\.pem$|^\+.*PRIVATE KEY'. State: pr-<owner>-<repo>-<n>.deny (last head checked)
+if [ -n "${WATCH_PR_DENY:-}" ]; then
+  h=$(gh pr view "$N" -R "$R" --json headRefOid --jq .headRefOid 2>/dev/null) || exit 1
+  [ -n "$h" ] || exit 1
+  [ "$h" = "$(cat "$P.deny" 2>/dev/null)" ] && exit 1
+  d=$(gh pr diff "$N" -R "$R" 2>/dev/null) || exit 1
+  f=$(gh pr diff "$N" -R "$R" --name-only 2>/dev/null) || exit 1
+  echo "$h" > "$P.deny"
+  { echo "$f" | sed 's/^/file:/'; echo "$d" | grep -E '^\+' | grep -vE '^\+\+\+ '; } | grep -qE "$WATCH_PR_DENY" && exit 0
+  exit 1
+fi
 sig=$(gh pr view "$N" -R "$R" --json state,mergeable,mergeStateStatus,reviewDecision,reviews,comments,statusCheckRollup,headRefOid,labels,isDraft --jq '
   [.statusCheckRollup[]|(.conclusion//.state//"")|ascii_upcase] as $c
   | (if ($c|length)==0 then "none"
