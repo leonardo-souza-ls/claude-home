@@ -54,7 +54,11 @@ Each worker runs `mkdir -p` on the run folder, writes one `<KEY>.md` per ticket 
 
 ## 3. Plan
 
-One plan worker on brain main copies `references/plan-template.md` into the run folder and fills every table before any code starts: Tickets, Can it run, Waiting. It sets the Jira gates and fills the Test Strategy of every row (rules in the template). After that, each stage worker writes only its own rows; Maestro writes no files. `plan.md` is the only state of the run: per-ticket state and timings live there. The `Tickets/` note of the run (Escriba) holds only goal, bounds, decisions, blockers and a pointer to `plan.md`.
+Two kinds of worker on brain main, before any code starts (one worker cannot hold every ticket's gates under 100k tokens):
+- One plan worker copies `references/plan-template.md` into the run folder and fills the tables only: Tickets, Can it run, Waiting. Rows it cannot read in budget: `todo: gate worker`.
+- One gate worker per repo group (same groups as step 2): sets the Jira gates, fills the Test Strategy of its rows (rules in the template) and the `todo` cells of its rows.
+- Research, config or Jira-only Work tickets (no PR): one worker each runs it end to end (plan rows, work, evidence, Done); no stages in step 4.
+ After that, each stage worker writes only its own rows; Maestro writes no files. `plan.md` is the only state of the run: per-ticket state and timings live there. The `Tickets/` note of the run (Escriba) holds only goal, bounds, decisions, blockers and a pointer to `plan.md`.
 
 Waves: wave 1 = rows with no open "Builds on". No cap on code workers (`Orchestration.md` RAM rule). Trains cost more time than build or QA, so spread a wave across repos. Trains are limited only by the staging queue.
 
@@ -66,19 +70,19 @@ One ticket = four stages, each a fresh worker (`Orchestration.md` "Where chats a
 
 | Stage | Worker does | Ends when |
 |---|---|---|
-| A. Build | `/ls-eng:work <KEY>` (run by path, `Orchestration.md` worker spec template) to a ready PR (not draft): committed, pushed, CI green, review threads resolved. Playbook does not fit the worker: lean path (same template) | PR ready |
-| B. QA | `ls-eng:runbook-create` then `ls-eng:runbook-execute` on the PR devbox, fixed answers from `Testing.md`. Evidence files on the ticket. Gaps, or runbook skills do not fit the worker: skill `staging-qa` | Evidence attached |
+| A. Build | Lean path by default (`Orchestration.md` worker spec template) to a ready PR (not draft): committed, pushed, CI green, review threads resolved. `/ls-eng:work <KEY>` by path only once ls-eng ships a worker mode | PR ready |
+| B. QA | Lean path by default: skill `staging-qa` on the PR devbox (else PR preview), scenarios from the Test Strategy rows, evidence files on the ticket. Runbook skills only once they fit a worker | Evidence attached |
 | C. Train (one per repo per wave) | Below | Train merged, or 15 min passed |
 | D. Released | Jira to Released once the train merged (`jira-flow`). The ticket leaves the run here: not in progress, not in the wave count | Released |
 
 Stage C, one train for all of a repo's ready PRs in the wave:
-1. Skill `ship-pr`: release path not stuck (list below), then merge the first PR, put `deploy-hold` on the train at once and write the train in the plan Trains table. Merge the repo's other ready PRs; the open train takes them. `api.lawnstarter.com`: each PR takes its own Staging queue turn, the held train collects them (not yet proven: confirm the train lists every merge). `com.lawnstarter.pros`: no train, merge is production, one PR at a time.
+1. Skill `ship-pr`: release path not stuck (list below), then merge the first PR, put `deploy-hold` on the train at once, confirm `Deploy hold` reads failure (not: rerun its run, `ship-pr`) and write the train in the plan Trains table. Merge the repo's other ready PRs; the open train takes them. `api.lawnstarter.com`: each PR takes its own Staging queue turn, the held train collects them (not yet proven: confirm the train lists every merge). `com.lawnstarter.pros`: no train, merge is production, one PR at a time.
 2. One staging check that covers every written Test Strategy row of every ticket on the train (runbook with `Use Staging`).
 3. Full pass (every written row passed, every train check but `Deploy hold` reads success with none pending, the train holds only this run's commits): the worker removes the hold itself, watches the train up to 15 min and says in its report that it released (`Autonomy.md` release precedent). Failed or partial row, or a commit that is not ours: the hold stays, the worker reports, Maestro asks Juiz and sends the answer to the same worker (`orchestration send --to dispatch:<id>`). Releasing on a partial check is Leonardo's call: Owner list. `deploy-fix` label when the release gate needs it.
 
 `mobile-not-run` ticket, or a shared-module change that reaches the app by OTA: stage B is the Jira walk plus CI evidence. The gate is stage C: after the staging OTA is out (`Repo-Notes/<repo>.md`), re-run the train's app e2e shards that cover the touched flow, plus one staging data read that shows the change.
 
-Every stage B and C spec names the exact hosts and says: "typing the e2e test customer credentials on these hosts is approved (`Autonomy.md` precedent)".
+Every stage B and C spec names the browser fallback (`Orchestration.md` worker spec template, Browser) and the exact hosts, and says: "typing the e2e test customer credentials on these hosts is approved (`Autonomy.md` precedent)".
 
 Wakes: Maestro creates each one with `--runs-in chat:<run chat id>` (id from `orca bot chats`; plain `chat` fires in Home Chat) and names it on its item.
 - Train blocked longer than the worker's 15 min: `orca automations watch-pr` where the Orca GitHub app reaches the repo (`Orchestration.md` machine notes), else a `--once --by` automation every 15 min that reads the PR with `gh`.
@@ -145,5 +149,5 @@ The only human items. Each line: key, what, exact command or link.
 ## Context
 
 - Maestro keeps only worker summaries (15 lines max; triage: table plus 10 lines) and the plan file. No file dumps.
-- Worker sessions stay under about 100k tokens. Stage A resumes by running `/ls-eng:work <KEY>` again, by path.
-- A board run never lives in a room: start it in its own Maestro chat (`--chat new`). At about 300k tokens, hand off to a new chat that reads the plan file (skill `handoff`; from a room, its "From a room" recipe).
+- Worker sessions stay under about 100k tokens. A new stage worker resumes from the stage blocks in `<KEY>.md`.
+- A board run lives in its own Maestro chat (`--chat new`). Invoked in a room (`--chat new` refused): run it in the room; wakes use `--runs-in chat:<room chat id>`, and the room creates its own waits (`Orchestration.md` room notes). At about 300k tokens, hand off to a new chat that reads the plan file (skill `handoff`; from a room, its "From a room" recipe).

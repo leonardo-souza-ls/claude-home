@@ -21,6 +21,8 @@ gh api "repos/lawnstarter/<repo>/commits?sha=master&per_page=6" \
 
 Squash a PR whose title carries `env:staging` (or another tag): pass `--subject "<clean title> (#N)"` so the tag does not land in the master commit title.
 
+Before any squash merge: the subject, ` (#N)` included, is at most 72 chars (commitlint repos fail master on more). Longer: pass a shorter `--subject`.
+
 | repo | rule |
 |---|---|
 | `brain` | **squash** — the only method enabled |
@@ -78,11 +80,13 @@ R=lawnstarter/<repo>
 # right after your PR merges: the train opens within ~60 s, poll until it exists
 T=$(gh pr list --repo $R --state open --base deployed --json number --jq '.[0].number')
 gh pr edit $T --repo $R --add-label deploy-hold            # production waits
+gh pr checks $T --repo $R | grep 'Deploy hold'               # must read fail; success = labeled run cancelled by concurrency: rerun it (gh run rerun <id>) and check again
 # wait for the staging deploy of your merge SHA (gh run list --branch master), then run the staging check
 gh pr edit $T --repo $R --remove-label deploy-hold         # on pass, and only when every check but Deploy hold is success (none pending): train goes on its own
 ```
 
 - Add the label fast: the shortest trains merge in under 3 min (admin).
+- The label alone does not hold: `Deploy hold` can stay success when the labeled gate run is cancelled by concurrency. Confirm it reads fail before you rely on the hold.
 - A pending required check when the hold comes off lets a foreign merge join the train and restart its CI: put the hold back.
 - A train already on a `deploy-hold` you did not set (another run sets it under the same account): do not merge into it and never remove that hold. Wait for it to merge.
 - api only: also `staging-check` on your merged PR, so the Staging queue keeps staging on your commit. Remove it with the hold.
