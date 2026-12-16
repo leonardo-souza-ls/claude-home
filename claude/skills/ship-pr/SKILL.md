@@ -58,6 +58,7 @@ gh pr ready <n>                     # drafts are never queued
 gh pr merge <n> --auto --merge      # GitHub merges when it is your turn + checks green
 ```
 
+- **The queue merges without re-running CI on fresh master.** A PR that changes a constructor or method signature: before `--auto`, `git fetch origin && git merge origin/master`, grep `app/` and `tests/` for every `new <Class>(` and call of what changed, fix hits in the PR, and wait for green CI on that head. Other PRs merged after your CI can turn master red otherwise.
 - **No human approval needed** (verified 2026-11-24): `master` ruleset has `required_approving_review_count: 0`, no required reviewers. Still required: all review threads resolved, required CI checks, "Production rollout gate", "Staging queue". An empty `reviewDecision` is not a blocker; don't stop to ask for a reviewer. All checks green, `mergeStateStatus` BLOCKED and no "Staging queue" check on the PR: it is not queued yet, turn auto-merge on. Check: `gh api repos/lawnstarter/api.lawnstarter.com/rules/branches/master`.
 
 - The PR's **"Staging queue"** check shows your place in line. Board: `#api-staging` (`C09MNNK3737`), CloudOps Bot post `Now: … · Line: …`.
