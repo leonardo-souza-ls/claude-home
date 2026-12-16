@@ -41,7 +41,7 @@ Column rules:
 - Jira gates and Test Strategy are done when Status leaves `Triage`: Story Points, Production verification steps, Component, Delivery Team, Bug Classification on Bugs (`Jira.md` field ids), move to Ready for Dev, then assignee = current user (the move clears it). Test Strategy through `/ls-eng:fill-test-strategy <KEY> --non-interactive`, then the auto template written back with the answers nested (`Orchestration.md` worker spec template).
 - Repo: one per ticket. Two repos: split (skill `epic-prep` check 1).
 - Builds on: `Builds on PE-X`, as in `epic-prep` check 5. Chart, config and env var changes first; code that reads them after; metrics and dashboards last.
-- Flag: yes or no. Yes: bot creates it OFF in every environment (`epic-prep` check 11) before wave 1.
+- Flag: yes or no. Yes: bot creates it OFF in every environment (`epic-prep` check 11) and reads it back before the first PR that reads it merges. Same for a new config key or env var. A plan that says "behind a new flag" sets this to yes.
 - Release path: from skill `ship-pr`: train, Staging queue, library release, merge method, commit type that cuts a version (`fix:` or `feat:`) and, when no release is wanted, a type the repo's commitlint allows (`Repo-Notes/<repo>.md`; some refuse `chore:`). Traps from `Repo-Notes/<repo>.md`.
 - QA: runbook on the PR devbox, or the PR preview when the repo has no devbox (`Testing.md`). Marks: `web-guided` (slow, about 200k tokens), `mobile-not-run`, `sql-blocked` (pick seeded scenarios).
 - Hosts: exact hosts for stage B and stage C (skill `staging-qa`, `references/staging-map.md`). PR preview hosts come from the PR's Cloudflare comment, never from a name pattern.
