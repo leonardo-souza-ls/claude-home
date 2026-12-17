@@ -88,7 +88,7 @@ gh pr edit $T --repo $R --remove-label deploy-hold         # on pass, and only w
 
 - Add the label fast: the shortest trains merge in under 3 min (admin).
 - The label alone does not hold: `Deploy hold` can stay success when the labeled gate run is cancelled by concurrency. Confirm it reads fail before you rely on the hold.
-- Train that carries other authors' commits: once our staging check passed, remove our hold (and api `staging-check`) and leave the train free, even when their checks are pending or red; it merges when they fix their part (Leonardo, 2026-12-14). Never add a hold to such a train.
+- Train that carries other authors' commits: once our staging check passed, remove our hold (and api `staging-check`) and leave the train free, even when their checks are pending or red; it merges when they fix their part (Leonardo, 2026-12-14). Never add a hold to such a train. So a shared train can reach production before our staging check runs: the pre-merge devbox pass is the gate, and the staging check becomes a post-deploy watch (a failure there means a revert PR, not a held train).
 - Train with only our commits: a pending required check when the hold comes off lets a foreign merge join the train and restart its CI: put the hold back.
 - A train already on a `deploy-hold` you did not set (another run sets it under the same account): do not merge into it and never remove that hold. Wait for it to merge.
 - api only: also `staging-check` on your merged PR, so the Staging queue keeps staging on your commit. Remove it with the hold.
