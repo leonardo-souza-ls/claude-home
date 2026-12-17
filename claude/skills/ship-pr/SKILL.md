@@ -33,7 +33,7 @@ Before any squash merge: the subject, ` (#N)` included, is at most 72 chars (com
 
 `--force` on a push: never. `--force-with-lease` only, and if it's rejected, stop and investigate.
 
-**Bring the branch up to date with the base before asking for (or waiting on) the final approval, and merge right after it.** In `brain` any push after approval dismisses it, even a plain merge of `main` (PR 10786, 2026-12-17; done by a rule the API does not show). In other repos `gh pr update-branch` may keep an approval while a rebase + force-push drops it under "dismiss stale approvals", but do not count on it: after any push to an approved PR, read `reviewDecision` and ask again if it is gone.
+**Bring the branch up to date with the base before asking for (or waiting on) the final approval, and merge right after it.** In `brain` any push after approval dismisses it, even a plain merge of `main` (set by a rule the API does not show). In other repos `gh pr update-branch` may keep an approval while a rebase + force-push drops it under "dismiss stale approvals", but do not count on it: after any push to an approved PR, read `reviewDecision` and ask again if it is gone.
 
 ## Staging and release trains
 
