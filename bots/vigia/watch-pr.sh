@@ -5,6 +5,8 @@
 # checks summary (running/red/green), review decision, review or comment count, head commit (new pushes), labels (for example deploy-hold).
 # A draft PR gets /draft at the end, so leaving draft wakes the bot.
 # The devbox label is left out: the devbox workflow adds and removes it many times, never a reason to act.
+# Only the latest run of each check name counts (a cancelled run superseded by a rerun is not red).
+# WATCH_PR_IGNORE='<regex>' leaves checks whose name matches out of the checks summary (a check known red on main, say).
 # WATCH_PR_NOHEAD=1 leaves the head commit out (a release train moves with every merge to master).
 # State: ~/.orca/bots/vigia/bin/pr-<owner>-<repo>-<n>.sig
 [ $# -eq 2 ] || { echo "usage: $0 <owner/repo> <number>" >&2; exit 1; }
@@ -34,7 +36,7 @@ if [ -n "${WATCH_PR_DENY:-}" ]; then
   exit 1
 fi
 sig=$(gh pr view "$N" -R "$R" --json state,mergeable,mergeStateStatus,reviewDecision,reviews,comments,statusCheckRollup,headRefOid,labels,isDraft --jq '
-  [.statusCheckRollup[]|(.conclusion//.state//"")|ascii_upcase] as $c
+  [.statusCheckRollup|group_by(.name//.context//"")|map(sort_by(.startedAt//.createdAt//"")|last)[]|select((env.WATCH_PR_IGNORE//"")=="" or (((.name//.context//"")|test(env.WATCH_PR_IGNORE))|not))|(.conclusion//.state//"")|ascii_upcase] as $c
   | (if ($c|length)==0 then "none"
      elif ($c|map(select(.=="FAILURE" or .=="ERROR" or .=="TIMED_OUT" or .=="CANCELLED" or .=="STARTUP_FAILURE"))|length)>0 then "red"
      elif ($c|map(select(.=="" or .=="PENDING" or .=="IN_PROGRESS" or .=="QUEUED" or .=="EXPECTED"))|length)>0 then "running"
